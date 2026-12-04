@@ -1,0 +1,8 @@
+image/
+build/
+results/
+.venv/
+__pycache__/
+*.qcow2
+.qemu.pid
+.DS_Store
