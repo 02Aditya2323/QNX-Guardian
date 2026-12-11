@@ -43,6 +43,13 @@
 /* Mode caps. */
 #define GDN_V_NORMAL          8.33f
 #define GDN_V_REDUCED         2.78f
+#define GDN_CROSSWALK_REDUCE_DISTANCE 25.0f
+#define GDN_PEDESTRIAN_REDUCE_RADIUS 12.0f
+
+static inline int gdn_ped_near_crosswalk(float x, float y) {
+    return x >= GDN_CROSSWALK_X_MIN - 2.0f && x <= GDN_CROSSWALK_X_MAX + 2.0f &&
+           y >= -2.0f && y <= 9.0f;
+}
 
 typedef struct { float x, y; } gdn_vec2_t;
 
@@ -62,8 +69,8 @@ typedef struct {
  */
 static inline void gdn_ego_obb(float x, float y, float psi, gdn_obb_t *o) {
     const float offs = (GDN_VEH_FRONT_OH - GDN_VEH_REAR_OH) * 0.5f;  /* 1.25 */
-    o->c.x = x + offs * cosf(psi);
-    o->c.y = y + offs * sinf(psi);
+    o->c.x = x + offs * (psi == 0.0f ? 1.0f : cosf(psi));
+    o->c.y = y + offs * (psi == 0.0f ? 0.0f : sinf(psi));
     o->hx  = GDN_VEH_LEN * 0.5f;
     o->hy  = GDN_VEH_WID * 0.5f;
     o->psi = psi;
@@ -84,6 +91,9 @@ int gdn_obb_overlap(const gdn_obb_t *a, const gdn_obb_t *b);
 /* OBB vs disk (pedestrian). Returns 1 if the disk overlaps the rectangle. */
 int gdn_obb_disk_overlap(const gdn_obb_t *o, gdn_vec2_t c, float r);
 
+/* Conservative continuous test for a disk moving in a straight line. */
+int gdn_obb_disk_sweep(const gdn_obb_t *o, gdn_vec2_t start, gdn_vec2_t end, float radius);
+
 /* Signed distance from the OBB *outward* to a disk centre. Positive = disk is
  * outside; negative = inside (no meaningful magnitude in that case). */
 float gdn_obb_disk_dist(const gdn_obb_t *o, gdn_vec2_t c);
@@ -98,10 +108,12 @@ static inline float gdn_d_req(float v) {
 static inline void gdn_braking_corridor(float x, float y, float psi, float v,
                                         float extra, gdn_obb_t *o) {
     float d = gdn_d_req(v);
-    float front_x = x + GDN_VEH_FRONT_OH * cosf(psi);
-    float front_y = y + GDN_VEH_FRONT_OH * sinf(psi);
-    o->c.x = front_x + (d * 0.5f) * cosf(psi);
-    o->c.y = front_y + (d * 0.5f) * sinf(psi);
+    float cs = psi == 0.0f ? 1.0f : cosf(psi);
+    float sn = psi == 0.0f ? 0.0f : sinf(psi);
+    float front_x = x + GDN_VEH_FRONT_OH * cs;
+    float front_y = y + GDN_VEH_FRONT_OH * sn;
+    o->c.x = front_x + (d * 0.5f) * cs;
+    o->c.y = front_y + (d * 0.5f) * sn;
     o->hx  = d * 0.5f;
     o->hy  = (GDN_VEH_WID + extra) * 0.5f;
     o->psi = psi;

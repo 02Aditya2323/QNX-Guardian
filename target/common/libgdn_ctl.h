@@ -31,6 +31,7 @@ typedef struct {
 typedef struct {
     const gdn_perc_t *actors;
     uint32_t n;
+    const gdn_vec2_t *headings; /* optional unit vectors, one per actor */
 } gdn_perc_set_t;
 
 /* Mode as the controller sees it. */

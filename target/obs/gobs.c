@@ -1,95 +1,110 @@
-/* gobs — telemetry recorder + relay feed. Read-only wrt the TCB.
- * Reads /gdn_plant via seqlock at 30 Hz, UDP-casts a compact snapshot to
- * the host at 127.0.0.1:7100 (QEMU user-net; the Mac sees it at 10.0.2.2).
- *
- * Also writes the same records to /var/log/gdn/plant.bin (one record per
- * sample) so a run can be replayed from the target image.
- *
- * Priority 70 — read-only, below the TCB loop threads but above the AI line.
- */
+/* Observer drains full-rate rings to disk and emits a separate 30 Hz view.
+ * Every ring is mapped read-only; recording never changes the safety state. */
 #define _QNX_SOURCE
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <stdint.h>
-#include <unistd.h>
-#include <errno.h>
-#include <fcntl.h>
-#include <signal.h>
-#include <time.h>
-#include <sys/mman.h>
-#include <sys/socket.h>
-#include <sys/stat.h>
+#include "gdn_evidence.h"
 #include <arpa/inet.h>
-#include <sched.h>
-
-#include "gdn_msg.h"
-#include "gdn_state.h"
-#include "libgdn/seqlock.h"
-
-static volatile int g_run = 1;
-static void on_sig(int s) { (void)s; g_run = 0; }
-
-typedef struct __attribute__((packed)) {
-    uint32_t magic;          /* 'GDNT' */
-    uint32_t version;        /* 1 */
-    uint64_t t_ns;
-    uint64_t tick;
-    float    ex, ey, epsi, ev, edelta, ea;
-    float    last_steer, last_accel;
-    uint32_t n_actors;
-    struct __attribute__((packed)) {
-        uint32_t id, type;
-        float x, y, psi, v, L, W;
-    } actors[GDN_MAX_ACTORS];
-} wire_t;
-
+#include <signal.h>
+#include <sys/socket.h>
+static volatile sig_atomic_t running = 1;
+static void stop(int s) {
+    (void)s;
+    running = 0;
+}
 int main(void) {
-    signal(SIGINT, on_sig); signal(SIGTERM, on_sig);
-    int fd = shm_open(GDN_SHM_PLANT, O_RDONLY, 0);
-    if (fd < 0) { perror("shm_open"); return 1; }
-    gdn_plant_shm_t *shm = mmap(NULL, sizeof *shm, PROT_READ, MAP_SHARED, fd, 0);
-    if (shm == MAP_FAILED) { perror("mmap"); return 1; }
-    close(fd);
-
-    int s = socket(AF_INET, SOCK_DGRAM, 0);
-    struct sockaddr_in to = { .sin_family = AF_INET, .sin_port = htons(7100) };
-    inet_pton(AF_INET, "10.0.2.2", &to.sin_addr);        /* QEMU host */
-
-    mkdir("/var/log/gdn", 0755);
-    FILE *log = fopen("/var/log/gdn/plant.bin", "ab");
-
-    fprintf(stderr, "[gobs] streaming to 10.0.2.2:7100 at 30 Hz\n");
-    while (g_run) {
-        wire_t w = { .magic = 0x474E4454u, .version = 1u };
-        uint32_t start;
-        for (int tries = 0; tries < 8; ++tries) {
-            start = gdn_seq_read_begin(&shm->state_seq);
-            w.t_ns = shm->t_truth_ns;
-            w.tick = shm->tick;
-            w.ex = shm->ego.x; w.ey = shm->ego.y; w.epsi = shm->ego.psi;
-            w.ev = shm->ego.v; w.edelta = shm->ego.delta; w.ea = shm->ego.a;
-            w.last_steer = shm->last_setpoint.steer_rad;
-            w.last_accel = shm->last_setpoint.accel_mps2;
-            uint32_t n = shm->n_actors; if (n > GDN_MAX_ACTORS) n = GDN_MAX_ACTORS;
-            w.n_actors = n;
-            for (uint32_t i = 0; i < n; ++i) {
-                w.actors[i].id = shm->actors[i].id;
-                w.actors[i].type = shm->actors[i].type;
-                w.actors[i].x = shm->actors[i].x;
-                w.actors[i].y = shm->actors[i].y;
-                w.actors[i].psi = shm->actors[i].psi;
-                w.actors[i].v = shm->actors[i].v;
-                w.actors[i].L = shm->actors[i].shape_l;
-                w.actors[i].W = shm->actors[i].shape_w;
-            }
-            if (!gdn_seq_read_retry(&shm->state_seq, start)) break;
+    if (gdn_priority(70))
+        return 1;
+    signal(SIGTERM, stop);
+    signal(SIGINT, stop);
+    const char *names[] = {"plant",   "plant_rx",  "ctl",    "ctl_rx0",
+                           "ctl_rx1", "decisions", "monitor"};
+    const unsigned caps[] = {32768, 8192, 8192, 8192, 8192, 1024, 8192};
+    gdn_log_t *rings[7];
+    FILE *files[7];
+    uint64_t cursors[7] = {0}, drops[7] = {0};
+    for (int i = 0; i < 7; i++) {
+        char path[128];
+        snprintf(path, sizeof path, "/gdn_log_%s", names[i]);
+        rings[i] = gdn_log_open(path, caps[i], i ? sizeof(gdn_event_t) : sizeof(gdn_wire_t), 0);
+        snprintf(path, sizeof path, "/var/log/gdn/%s.bin", names[i]);
+        files[i] = fopen(path, "wb");
+        if (!rings[i] || !files[i]) {
+            perror("recorder open");
+            return 1;
         }
-        sendto(s, &w, sizeof w, 0, (struct sockaddr *)&to, sizeof to);
-        if (log) { fwrite(&w, sizeof w, 1, log); fflush(log); }
-        struct timespec ts = { 0, 33333333L };    /* ~30 Hz */
-        nanosleep(&ts, NULL);
     }
-    if (log) fclose(log);
+    int sock = socket(AF_INET, SOCK_DGRAM, 0);
+    struct sockaddr_in to = {.sin_family = AF_INET, .sin_port = htons(7100)};
+    inet_pton(AF_INET, "10.0.2.2", &to.sin_addr);
+    gdn_wire_t latest = {0};
+    uint32_t mode = 3, reason = 1;
+    uint64_t loops = 0;
+    fprintf(stderr,
+            "[gobs] ready plant_size=%u event_size=%u full-rate recording, "
+            "telemetry=30Hz\n",
+            (unsigned)sizeof(gdn_wire_t), (unsigned)sizeof(gdn_event_t));
+    do {
+        for (int i = 0; i < 7; i++) {
+            uint64_t head = __atomic_load_n(&rings[i]->head, __ATOMIC_ACQUIRE);
+            if (head - cursors[i] > rings[i]->cap) {
+                drops[i] += head - cursors[i] - rings[i]->cap;
+                cursors[i] = head - rings[i]->cap;
+            }
+            while (cursors[i] < head) {
+                union {
+                    gdn_wire_t w;
+                    gdn_event_t e;
+                } rec;
+                size_t bytes = i ? sizeof rec.e : sizeof rec.w;
+                int ok = gdn_log_read(rings[i], cursors[i], &rec, bytes);
+                if (ok < 0) {
+                    drops[i]++;
+                    cursors[i]++;
+                    continue;
+                }
+                if (!ok)
+                    break;
+                if (fwrite(&rec, bytes, 1, files[i]) != 1) {
+                    perror("recorder write");
+                    return 1;
+                }
+                if (!i)
+                    latest = rec.w;
+                else if (i == 2) {
+                    mode = rec.e.code;
+                    reason = (uint32_t)rec.e.data[2];
+                } else if (i == 5) {
+                    sendto(sock, &rec.e, sizeof rec.e, 0, (struct sockaddr *)&to, sizeof to);
+                }
+                cursors[i]++;
+            }
+            if (loops % 3 == 0 || !running) {
+                if (fflush(files[i])) {
+                    perror("recorder flush");
+                    return 1;
+                }
+            }
+        }
+        latest.mode = mode;
+        latest.reason = reason;
+        if (latest.magic)
+            sendto(sock, &latest, sizeof latest, 0, (struct sockaddr *)&to, sizeof to);
+        loops++;
+        if (!running)
+            break;
+        struct timespec nap = {0, 33333333};
+        nanosleep(&nap, NULL);
+    } while (1);
+    FILE *stats = fopen("/var/log/gdn/recorder.json", "w");
+    if (!stats)
+        return 1;
+    fprintf(stats, "{\"streams\":{");
+    for (int i = 0; i < 7; i++) {
+        fprintf(stats, "%s\"%s\":{\"records\":%llu,\"drops\":%llu}", i ? "," : "", names[i],
+                (unsigned long long)cursors[i], (unsigned long long)drops[i]);
+        fclose(files[i]);
+    }
+    fprintf(stats, "}}\n");
+    fclose(stats);
+    close(sock);
     return 0;
 }

@@ -1,0 +1,41 @@
+# Guardian rules; merged with the captured boot-service policy by build_images.
+# No wildcard channel grants to AI, and no AI priority or type-change ability.
+type plant_t;
+type ctrl_t;
+type sup_t;
+type obs_t;
+type ai_t;
+allow plant_t self:ability { nonroot prot_exec map_fixed public_channel pathspace priority:1-200 };
+allow ctrl_t self:ability { nonroot prot_exec map_fixed public_channel pathspace priority:1-90 };
+allow sup_t self:ability { nonroot prot_exec map_fixed public_channel pathspace priority:1-85 };
+allow obs_t self:ability { nonroot prot_exec map_fixed priority:1-70 };
+allow ai_t self:ability { nonroot prot_exec map_fixed };
+allow_attach plant_t /dev/name/local/guardian/plant;
+allow_attach ctrl_t /dev/name/local/guardian/ctrl;
+type sup_client_t;
+allow_attach sup_t /dev/name/local/guardian/sup sup_client_t;
+allow_attach sup_t /dev/name/local/guardian/sup_hb sup_client_t;
+type sup_admin_t;
+allow_attach sup_t /dev/name/local/guardian/sup_admin sup_admin_t;
+allow user_root_t sup_admin_t:channel connect;
+allow { ai_t user_root_t } sup_client_t:channel connect;
+allow sup_t ctrl_t:channel connect;
+allow ctrl_t plant_t:channel connect;
+# Ordinary filesystem, network and runtime services (no actuator authority).
+allow { plant_t ctrl_t sup_t obs_t ai_t } { devb_t io_sock_t io_sock_t__run pipe_t random_t slogger_t devc_t }:channel connect;
+# The trusted administrative launcher may assign identities. It is outside
+# the AI threat boundary and is never reachable from the dashboard.
+allow user_root_t self:ability {
+ settypeid:plant_t,ctrl_t,sup_t,obs_t,ai_t
+ spawn_setuid:0- spawn_setgid:0- setuid:0- setgid:0-
+ signal:0- xprocess_query:0- pathspace
+};
+allow user_root_t {plant_t ctrl_t obs_t ai_t}:channel connect;
+allow user_root_t self:ability { gain_priv:channel_connect,pathspace,public_channel };
+allow sshd_t self:ability { gain_priv:channel_connect };
+# This SDK's io-sock requires explicit root-network-jail membership for
+# socket clients. This grants network use, not process/root authority.
+allow { ai_t obs_t } self:ability { nonroot network/jailroot };
+# Trusted evidence capture only; never granted to any runtime/AI identity.
+allow user_root_t self:ability trace;
+allow sshd_t self:ability { gain_priv:trace };

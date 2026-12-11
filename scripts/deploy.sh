@@ -1,22 +1,17 @@
 #!/usr/bin/env bash
-# Deploy one build/<CONFIG>/ tree + launcher to the QNX guest under /data/guardian/<CONFIG>/.
-# Also copies the launcher to /data/guardian/launch.sh.
-# Usage: deploy.sh [CONFIG]      # CONFIG defaults to GD
 set -euo pipefail
-
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CONFIG="${1:-GD}"
+SCENARIO="${2:-act1_overtake}"
+[[ "$CONFIG" =~ ^(GD|GDK|KR1|KR2|KR3|KR5A|KR5B|CG|CGUID|DEV)$ ]] || exit 2
 LOCAL="$ROOT/build/$CONFIG"
+[[ -d "$LOCAL" ]] || { echo "build $CONFIG first" >&2;exit 2; }
+"$ROOT/.venv/bin/python" "$ROOT/host/scenario.py" "$SCENARIO" --out "$ROOT/build/$SCENARIO.cfg"
+OPTS=(-o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile="$HOME/.ssh/known_hosts_qnx" -o LogLevel=ERROR -i "$HOME/.ssh/id_ed25519")
 REMOTE="/data/guardian/$CONFIG"
-
-[[ -d "$LOCAL" ]] || { echo "no $LOCAL; build it first (scripts/dev/build_all.sh $CONFIG)" >&2; exit 2; }
-
-OPTS=(-o StrictHostKeyChecking=accept-new -o UserKnownHostsFile="$HOME/.ssh/known_hosts_qnx" -o LogLevel=ERROR -i "$HOME/.ssh/id_ed25519")
-
-echo "== mkdir $REMOTE =="
-ssh -p 2222 "${OPTS[@]}" root@localhost "mkdir -p '$REMOTE' /data/guardian"
-
-echo "== scp $LOCAL/* -> $REMOTE/ =="
-scp -P 2222 "${OPTS[@]}" "$LOCAL"/* "root@localhost:$REMOTE/"
-scp -P 2222 "${OPTS[@]}" "$ROOT/scripts/launch.sh" "root@localhost:/data/guardian/launch.sh"
-ssh -p 2222 "${OPTS[@]}" root@localhost "chmod +x '$REMOTE'/* /data/guardian/launch.sh && ls -la '$REMOTE'"
+# Stage under new names: QNX refuses to overwrite an executing ELF.
+bash "$ROOT/scripts/qemu/ssh_target.sh" "mkdir -p '$REMOTE.stage' /data/guardian/scenarios"
+scp -q -P 2222 "${OPTS[@]}" "$LOCAL"/gplant "$LOCAL"/gctl "$LOCAL"/gsup "$LOCAL"/gobs "$LOCAL"/gproxy "$LOCAL"/faultctl "root@localhost:$REMOTE.stage/"
+scp -q -P 2222 "${OPTS[@]}" "$ROOT/build/$SCENARIO.cfg" "root@localhost:/data/guardian/scenarios/"
+scp -q -P 2222 "${OPTS[@]}" "$ROOT/scripts/launch.sh" root@localhost:/data/guardian/launch.sh
+bash "$ROOT/scripts/qemu/ssh_target.sh" "for p in gproxy gsup gctl gplant;do slay -f -s SIGKILL \"\$p\" >/dev/null 2>&1 || true;done;slay -f -s SIGTERM gobs >/dev/null 2>&1 || true;sleep 0.2;rm -rf '$REMOTE';mv '$REMOTE.stage' '$REMOTE';chmod +x '$REMOTE'/* /data/guardian/launch.sh"

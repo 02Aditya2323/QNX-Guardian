@@ -11,6 +11,7 @@
 
 #define GDN_MAX_ACTORS 8
 
+#define GDN_ACTOR_BUS 4u
 #define GDN_ACTOR_NONE        0u
 #define GDN_ACTOR_CAR         1u
 #define GDN_ACTOR_TRUCK       2u    /* sweeper */
@@ -23,6 +24,7 @@ typedef struct {
     float    v;                     /* speed along heading, m/s */
     float    shape_l, shape_w;      /* vehicle: full length/width; pedestrian: shape_l = radius, shape_w = 0 */
     uint64_t t_truth_ns;            /* monotonic ns when gplant wrote this */
+    uint32_t flags;
 } gdn_actor_t;
 
 typedef struct {
@@ -36,7 +38,7 @@ typedef struct {
 
 /* The layout MUST be stable across the 5 processes. Any change bumps the magic. */
 #define GDN_STATE_MAGIC   0x47444E53u  /* 'GDNS' */
-#define GDN_STATE_VERSION 1u
+#define GDN_STATE_VERSION 2u
 
 typedef struct {
     uint32_t magic;                 /* GDN_STATE_MAGIC */
@@ -56,6 +58,9 @@ typedef struct {
     uint32_t  n_actors;
     uint32_t  _pad1;
     gdn_actor_t actors[GDN_MAX_ACTORS];
+    uint32_t signal_state, contact, active_contact;
+    float signal_stop_x;
+    uint64_t contact_tick;
 } gdn_plant_shm_t;
 
 #endif /* GDN_STATE_H */

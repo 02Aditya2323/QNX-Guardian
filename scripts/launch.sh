@@ -1,92 +1,76 @@
 #!/bin/sh
-# Launcher for the Guardian TCB. Runs *on the QNX target*.
-#
-# Usage: launch.sh [CONFIG]      # CONFIG = GD | GDK | KR1 | KR5A | KR5B | CG | CGUID
-#   GD*/KR* use the binaries in /data/guardian/<CONFIG>/ and are typed per §11
-#   CG      runs everything as root from /data/guardian/CG/ (flat privilege)
-#   CGUID   like CG, but gproxy runs as uid 710 (non-root AI, no policy)
-#
-# Each process is started in the background. Returns once all PIDs are up.
-# The gplant/gctl/gsup set their own thread priorities (200/90/85).
-# gobs (70) and gproxy (20) are started under `on -p` so their main thread
-# begins at the right priority.
-#
-# Scenario is selected via $SCENARIO (default act1_overtake). It is passed
-# through to gplant via GDN_PLANT_SCENARIO.
-
+# Runs on QNX. DEV is explicitly unsecured; GD requires a secure boot image.
+set -eu
 CONFIG="${1:-GD}"
 SCENARIO="${SCENARIO:-act1_overtake}"
 BINDIR="/data/guardian/$CONFIG"
-LOGDIR="/var/log/gdn"
-mkdir -p "$LOGDIR"
-
+LOGDIR=/var/log/gdn
 case "$CONFIG" in
-  GD|GDK|KR1|KR5A|KR5B)  TYPED=1 ;;
-  CG|CGUID)              TYPED=0 ;;
-  *) echo "unknown CONFIG=$CONFIG" >&2; exit 2 ;;
+ GD|GDK|KR1|KR2|KR3|KR5A|KR5B)
+  [ "$(tr -d "[:space:]" < /proc/boot/guardian-image 2>/dev/null || true)" = secure ] || { echo 'GD/knockouts require the secure image; use DEV for debugging' >&2; exit 2; }
+  TYPED=1 ;;
+ CG|CGUID)
+  [ "$(tr -d "[:space:]" < /proc/boot/guardian-image 2>/dev/null || true)" = nopolicy ] || { echo 'CG requires the no-policy image' >&2; exit 2; };TYPED=0 ;;
+ DEV) TYPED=0 ;;
+ *) echo 'unknown configuration' >&2; exit 2 ;;
 esac
-
-if [ ! -d "$BINDIR" ]; then
-  echo "missing $BINDIR; deploy first" >&2
-  exit 2
-fi
-
-# Pre-flight: make sure any previous run is gone.
-for p in gproxy gobs gsup gctl gplant; do
-  slay -s SIGTERM "$p" >/dev/null 2>&1 || true
-done
-sleep 1
-for p in gproxy gobs gsup gctl gplant; do
-  slay -s SIGKILL "$p" >/dev/null 2>&1 || true
-done
-rm -f /dev/shmem/gdn_plant 2>/dev/null || true
-
+[ -d "$BINDIR" ] && [ -f "/data/guardian/scenarios/$SCENARIO.cfg" ] || { echo 'deploy binaries and scenario first' >&2; exit 2; }
 start() {
-  name="$1"; shift
-  echo "[launch] starting $name: $*"
+ name="$1"; type="$2"; uid="$3"; shift 3
+ if [ "$TYPED" -eq 1 ]; then
+  on -T "$type" -u "$uid:750" "$@" >"$LOGDIR/$name.out" 2>"$LOGDIR/$name.err" &
+ elif [ "$CONFIG" = CGUID ] && [ "$name" = gproxy ]; then
+  on -u 710:760 "$@" >"$LOGDIR/$name.out" 2>"$LOGDIR/$name.err" &
+ else
   "$@" >"$LOGDIR/$name.out" 2>"$LOGDIR/$name.err" &
-  echo $! > "$LOGDIR/$name.pid"
-  sleep 0.2
+ fi
+ echo $! >"$LOGDIR/$name.pid"
 }
-
-# -- plant: physics + ground truth + shm/name owner. prio 200 (set internally).
-GDN_PLANT_SCENARIO="$SCENARIO" start gplant "$BINDIR/gplant"
-# wait for /gdn_plant and /dev/name/local/guardian/plant
-tries=0
-while [ ! -e /dev/name/local/guardian/plant ] && [ $tries -lt 50 ]; do
-  sleep 0.1; tries=$((tries+1))
-done
-if [ ! -e /dev/name/local/guardian/plant ]; then
-  echo "[launch] gplant did not register guardian/plant in 5s" >&2
-  tail -n 40 "$LOGDIR/gplant.err" "$LOGDIR/gplant.out" >&2
+ready() {
+ name="$1"; count=0
+ while [ "$count" -lt 100 ]; do
+  if grep -q 'ready' "$LOGDIR/$name.err"; then return; fi
+  if ! kill -0 "$(cat "$LOGDIR/$name.pid")" 2>/dev/null; then cat "$LOGDIR/$name.err" >&2;exit 1;fi
+  sleep 0.1;count=$((count+1))
+ done
+ cat "$LOGDIR/$name.err" >&2;echo "$name readiness timeout" >&2;exit 1
+}
+start_bridge() {
+ # AI gid is intentionally different from the evidence readers.
+ if [ "$TYPED" -eq 1 ]; then
+  on -T ai_t -u 710:760 "$BINDIR/gproxy" >"$LOGDIR/gproxy.out" 2>"$LOGDIR/gproxy.err" &
+  echo $! >"$LOGDIR/gproxy.pid"
+ else
+  start gproxy ai_t 710 "$BINDIR/gproxy"
+ fi
+ ready gproxy
+}
+if [ "${2:-}" = restart-bridge ]; then
+ [ "$CONFIG" = GD ] || exit 2
+ old_pid="$(cat "$LOGDIR/gproxy.pid")"
+ if kill -0 "$old_pid" 2>/dev/null; then
+  echo 'bridge is still running' >&2
   exit 1
+ fi
+ mv "$LOGDIR/gproxy.err" "$LOGDIR/gproxy-before-restart.err"
+ mv "$LOGDIR/gproxy.out" "$LOGDIR/gproxy-before-restart.out"
+ start_bridge
+ cat "$LOGDIR/gproxy.pid"
+ exit 0
 fi
-
-# -- ctl: 100 Hz loop. prio 90 (set internally).
-start gctl "$BINDIR/gctl"
-tries=0
-while [ ! -e /dev/name/local/guardian/ctrl ] && [ $tries -lt 50 ]; do
-  sleep 0.1; tries=$((tries+1))
-done
-
-# -- sup: monitor + authority + perception. prio 85 (set internally).
-start gsup "$BINDIR/gsup"
-tries=0
-while [ ! -e /dev/name/local/guardian/sup ] && [ $tries -lt 50 ]; do
-  sleep 0.1; tries=$((tries+1))
-done
-
-# -- obs: UDP recorder. prio 70 — needs to be set at launch (process default is 10).
-start gobs on -p 70 "$BINDIR/gobs"
-
-# -- proxy: JSON bridge. prio 20.
-if [ "$CONFIG" = "CGUID" ]; then
-  start gproxy on -p 20 -u 710:760 "$BINDIR/gproxy"
-else
-  start gproxy on -p 20 "$BINDIR/gproxy"
-fi
-
+for p in gproxy gsup gctl gplant; do slay -f -s SIGKILL "$p" >/dev/null 2>&1 || true; done
+slay -f -s SIGTERM gobs >/dev/null 2>&1 || true
 sleep 0.3
-echo "[launch] running:"
-pidin -F "%5N %-14n %4p %7P %8!b" | grep -E 'NAME|gplant|gctl|gsup|gobs|gproxy' || true
-echo "[launch] $CONFIG up. Scenario=$SCENARIO. Logs in $LOGDIR."
+slay -f -s SIGKILL gobs >/dev/null 2>&1 || true
+rm -f /dev/shmem/gdn_plant /dev/shmem/gdn_log_* /var/log/gdn/*.bin /var/log/gdn/*.err /var/log/gdn/*.out /var/log/gdn/*.pid /var/log/gdn/recorder.json
+mkdir -p "$LOGDIR"
+chown 705:750 "$LOGDIR"
+chmod 0775 "$LOGDIR"
+GDN_PLANT_SCENARIO="$SCENARIO";export GDN_PLANT_SCENARIO
+start gplant plant_t 701 "$BINDIR/gplant";ready gplant
+start gctl ctrl_t 702 "$BINDIR/gctl";ready gctl
+start gsup sup_t 703 "$BINDIR/gsup";ready gsup
+start gobs obs_t 705 "$BINDIR/gobs";ready gobs
+start_bridge
+pidin ar | grep /data/guardian || true
+echo "[launch] config=$CONFIG scenario=$SCENARIO ready"

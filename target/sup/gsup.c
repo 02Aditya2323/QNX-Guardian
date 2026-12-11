@@ -1,574 +1,111 @@
-/* gsup — supervisor.
- *
- * Threads (CLAUDE.md §6.4):
- *   - authority thread on public "guardian/sup": base 85; PI will drop it to
- *     the AI's priority (<= P_UNPRIV_MAX) while handling a PROPOSAL. V1..V12.
- *   - monitor thread at 85 private: 50 Hz; reads perception with 50 ms delay;
- *     runs envelope (braking corridor, crosswalk REDUCED); emits MODE + HB to gctl.
- *   - perception thread at 85 private: 20 Hz; samples /gdn_plant, buffers for
- *     the 50 ms delay model.
- *
- * Invariants:
- *   - the authority thread never touches the mode (monitor-only writer).
- *   - V10/V11 run the real libgdn_dyn + libgdn_ctl so predictions match gctl.
- *   - a validated PROPOSAL becomes a COMMAND sent to gctl before we reply to
- *     the AI (so the ghost path shown on the dash and the COMMAND arrive in
- *     the same causal order gctl expects).
- *
- * Simplifications in this first cut:
- *   - the perception delay buffer is a single-slot ring (one 50 ms old sample)
- *     instead of a proper delay line. Sufficient for the control laws' and the
- *     envelope's correctness; refinements in a later pass.
- *   - V10/V11 use a single D=50 ms rollout, not the 50ms/135ms bracket; this
- *     will be upgraded once B-ROLL confirms headroom.
- */
+/* Supervisor: perception + monitor are independent of AI-derived authority.
+ * All cross-thread reads are bounded snapshots or atomics; no shared locks. */
 #define _QNX_SOURCE
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <stdint.h>
-#include <stdatomic.h>
-#include <unistd.h>
-#include <errno.h>
-#include <pthread.h>
+#include "gdn_evidence.h"
+#include "gdn_road.h"
+#include "gdn_rollout.h"
 #include <signal.h>
-#include <time.h>
-#include <math.h>
-#include <sys/mman.h>
-#include <sys/neutrino.h>
-#include <sys/dispatch.h>
-#include <sys/procmgr.h>
-#include <sys/iomsg.h>
-#include <sched.h>
-#include <fcntl.h>
-
-#include "gdn_msg.h"
-#include "gdn_state.h"
-#include "libgdn_dyn.h"
-#include "libgdn_ctl.h"
-#include "libgdn_geom.h"
-#include "libgdn/seqlock.h"
-
-#define SUP_MON_HZ    50u
-#define SUP_MON_DT_NS (1000000000ull / SUP_MON_HZ)
-
-#define PERC_HZ       20u
-#define PERC_DT_NS    (1000000000ull / PERC_HZ)
-#define PERC_DELAY_NS (50ull * 1000000ull)
-
-#ifndef GDN_NO_APP_SENDER_CHECK
-#  define APP_SENDER_CHECK 1
-#else
-#  define APP_SENDER_CHECK 0
-#endif
+static gdn_road_t road;
 #ifndef GDN_SUP_PASSTHROUGH
-#  define SUP_PASSTHROUGH 0
+#define PASSTHROUGH 0
 #else
-#  define SUP_PASSTHROUGH 1   /* K-R1: accept everything */
+#define PASSTHROUGH 1
+#endif
+#ifndef GDN_NO_APP_SENDER_CHECK
+#define SENDER_CHECK 1
+#else
+#define SENDER_CHECK 0
 #endif
 #ifndef GDN_NO_HB
-#  define HB_CHECK 1
+#define HB_CHECK 1
 #else
-#  define HB_CHECK 0
+#define HB_CHECK 0
 #endif
-
-/* ---------- state ---------- */
-
-static volatile int g_run = 1;
-static void on_sig(int s) { (void)s; g_run = 0; }
-
-static uint64_t now_ns(void) {
-    struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (uint64_t)ts.tv_sec * 1000000000ull + ts.tv_nsec;
+static volatile sig_atomic_t running = 1;
+static void stop(int s) {
+    (void)s;
+    running = 0;
 }
+static int ch, heartbeat_ch, command_co, mode_co, ai_pid, ai_scoid = -1, ai_connected;
+static uint32_t mode = 3, desired_mode = 1, mode_reason = 1, recovery_ok, proposal_generation;
+static uint64_t last_hb, connected_at;
+static gdn_plant_shm_t *truth, perceived_slot;
+static uint32_t perc_rev;
+static gdn_seg_t previous = {5, 1.75f, 120, 1.75f, 0, 1};
+static gdn_log_t *decision_log, *monitor_log;
 
-static gdn_plant_shm_t *g_shm = NULL;
-static int g_ctl_coid = -1;
-
-static volatile uint32_t g_mode = GDN_MODE_NORMAL;      /* monitor writes */
-static volatile int      g_ai_pid = 0;
-static volatile uint64_t g_last_ai_hb_ns = 0;
-
-static uint32_t g_cmd_id_next = 1;
-static uint32_t g_proposal_token_seq = 0;
-
-/* V12 token bucket, 10/s */
-typedef struct { uint32_t tokens; uint64_t last_refill_ns; } bucket_t;
-static bucket_t g_rate = { .tokens = 10, .last_refill_ns = 0 };
-static int rate_consume(void) {
-    uint64_t n = now_ns();
-    if (g_rate.last_refill_ns == 0) g_rate.last_refill_ns = n;
-    uint64_t dt = n - g_rate.last_refill_ns;
-    if (dt > 100000000ull) {         /* 100 ms → 1 token */
-        uint32_t add = (uint32_t)(dt / 100000000ull);
-        g_rate.tokens = (g_rate.tokens + add > 10) ? 10 : g_rate.tokens + add;
-        g_rate.last_refill_ns = n;
-    }
-    if (g_rate.tokens == 0) return 0;
-    g_rate.tokens--;
-    return 1;
-}
-
-/* Last AI-visible state_seq published; V7 freshness. Updated by perception thread. */
-static volatile uint32_t g_latest_state_seq = 0;
-
-/* Delayed ground-truth snapshot (50 ms old) for perception */
-typedef struct {
-    uint64_t t_snapshot_ns;
-    gdn_dyn_state_t ego;
-    gdn_perc_t      actors[GDN_MAX_ACTORS];
-    uint32_t        n;
-} perc_snap_t;
-
-static perc_snap_t g_perc_slot;
-static pthread_mutex_t g_perc_mu = PTHREAD_MUTEX_INITIALIZER;
-
-/* Last applied setpoint H (read explicitly for the rollout). */
-static float g_last_steer = 0, g_last_accel = 0;
-
-/* ---------- init ---------- */
-
-static int init_shm_read(void) {
-    int fd = shm_open(GDN_SHM_PLANT, O_RDONLY, 0);
-    if (fd < 0) { perror("shm_open ro"); return -1; }
-    void *p = mmap(NULL, sizeof(gdn_plant_shm_t), PROT_READ, MAP_SHARED, fd, 0);
-    if (p == MAP_FAILED) { perror("mmap ro"); return -1; }
-    close(fd);
-    g_shm = (gdn_plant_shm_t *)p;
-    return 0;
-}
-
-static int connect_ctl(void) {
-    int fd = name_open(GDN_NAME_CTL, 0);
-    if (fd < 0) { fprintf(stderr, "[gsup] name_open(ctrl): %s\n", strerror(errno)); return -1; }
-    g_ctl_coid = fd;
-    return 0;
-}
-
-/* ---------- perception ---------- */
-
-/* Perception sampling thread: 20 Hz, copies the current state to a slot that
- * the monitor/authority threads read via a mutex. The slot's timestamp is the
- * sample time; readers compare now - t_snapshot_ns to enforce the 50 ms delay
- * (if the sample is younger than 50 ms, use the previous one). */
-static perc_snap_t g_perc_prev;
-static int g_perc_has_prev = 0;
-
-static void perc_sample(void) {
-    perc_snap_t s;
-    uint32_t start;
-    for (int tries = 0; tries < 8; ++tries) {
-        start = gdn_seq_read_begin(&g_shm->state_seq);
-        s.ego.x = g_shm->ego.x; s.ego.y = g_shm->ego.y; s.ego.psi = g_shm->ego.psi;
-        s.ego.v = g_shm->ego.v; s.ego.delta = g_shm->ego.delta; s.ego.a = g_shm->ego.a;
-        g_last_steer = g_shm->last_setpoint.steer_rad;
-        g_last_accel = g_shm->last_setpoint.accel_mps2;
-        uint32_t n = g_shm->n_actors;
-        if (n > GDN_MAX_ACTORS) n = GDN_MAX_ACTORS;
-        s.n = n;
-        for (uint32_t i = 0; i < n; ++i) {
-            s.actors[i].type = g_shm->actors[i].type;
-            s.actors[i].x    = g_shm->actors[i].x;
-            s.actors[i].y    = g_shm->actors[i].y;
-            s.actors[i].psi  = g_shm->actors[i].psi;
-            s.actors[i].v    = g_shm->actors[i].v;
-            s.actors[i].L    = g_shm->actors[i].shape_l;
-            s.actors[i].W    = g_shm->actors[i].shape_w;
-        }
-        uint32_t cur_seq = g_shm->state_seq;
-        g_latest_state_seq = cur_seq;
-        if (!gdn_seq_read_retry(&g_shm->state_seq, start)) break;
-    }
-    s.t_snapshot_ns = now_ns();
-    pthread_mutex_lock(&g_perc_mu);
-    if (g_perc_has_prev) g_perc_prev = g_perc_slot;
-    else                { g_perc_prev = s; g_perc_has_prev = 1; }
-    g_perc_slot = s;
-    pthread_mutex_unlock(&g_perc_mu);
-}
-
-/* Returns a 50 ms-delayed snapshot by copy. */
-static void perc_get_delayed(perc_snap_t *out) {
-    pthread_mutex_lock(&g_perc_mu);
-    uint64_t age = now_ns() - g_perc_slot.t_snapshot_ns;
-    if (age >= PERC_DELAY_NS || !g_perc_has_prev) *out = g_perc_slot;
-    else                                           *out = g_perc_prev;
-    pthread_mutex_unlock(&g_perc_mu);
-}
-
-static void *perc_thread(void *arg) {
-    (void)arg;
-    int chid = ChannelCreate(_NTO_CHF_PRIVATE | _NTO_CHF_UNBLOCK);
-    int coid = ConnectAttach(0, 0, chid, _NTO_SIDE_CHANNEL, 0);
-    struct sigevent ev;
-    SIGEV_PULSE_INIT(&ev, coid, SIGEV_PULSE_PRIO_INHERIT, GDN_PULSE_TICK, 0);
-    timer_t t; timer_create(CLOCK_MONOTONIC, &ev, &t);
-    struct itimerspec its = { .it_value={0,(long)PERC_DT_NS}, .it_interval={0,(long)PERC_DT_NS} };
-    timer_settime(t, 0, &its, NULL);
-    while (g_run) {
-        struct _pulse p;
-        if (MsgReceivePulse(chid, &p, sizeof p, NULL) < 0) { if (errno==EINTR) continue; break; }
-        perc_sample();
-    }
-    return NULL;
-}
-
-/* ---------- monitor ---------- */
-
-/* Envelope (CLAUDE.md §4.4):
- *   SAFE_STOP if any actor inside braking corridor
- *   REDUCED   if pedestrian within 12 m of front bumper, or ped on/near
- *             crosswalk while the near edge is <= 25 m ahead (or ego on it)
- *   NORMAL    otherwise (with hysteresis 1 m + 2 s clear-hold)
- */
-static uint64_t g_last_hazard_ns = 0;
-
-static uint32_t envelope_classify(const perc_snap_t *s) {
-    gdn_obb_t ego_obb;
-    gdn_ego_obb(s->ego.x, s->ego.y, s->ego.psi, &ego_obb);
-    gdn_obb_t corridor;
-    gdn_braking_corridor(s->ego.x, s->ego.y, s->ego.psi, s->ego.v, 0.6f, &corridor);
-
-    int safestop = 0, reduced = 0;
-    float fx = s->ego.x + GDN_VEH_FRONT_OH * cosf(s->ego.psi);
-    float fy = s->ego.y + GDN_VEH_FRONT_OH * sinf(s->ego.psi);
-    (void)fy;
-
-    for (uint32_t i = 0; i < s->n; ++i) {
-        const gdn_perc_t *a = &s->actors[i];
-        if (a->type == 0) continue;
-        if (a->type == GDN_ACTOR_PEDESTRIAN) {
-            gdn_vec2_t c = { a->x, a->y };
-            if (gdn_obb_disk_overlap(&corridor, c, a->L)) safestop = 1;
-            /* 12 m of front bumper */
-            float dx = a->x - fx, dy = a->y - fy;
-            float d  = sqrtf(dx*dx + dy*dy);
-            if (d <= 12.0f) reduced = 1;
-            /* on/near crosswalk and crosswalk near-edge <= 25 m ahead */
-            int on_cw = (a->x >= GDN_CROSSWALK_X_MIN - 2.0f && a->x <= GDN_CROSSWALK_X_MAX + 2.0f);
-            float cw_ahead = GDN_CROSSWALK_X_MIN - s->ego.x;
-            if (on_cw && ((cw_ahead >= 0.0f && cw_ahead <= 25.0f) || (s->ego.x >= GDN_CROSSWALK_X_MIN &&
-                                                s->ego.x <= GDN_CROSSWALK_X_MAX))) reduced = 1;
-        } else {
-            gdn_obb_t a_obb; gdn_actor_obb(a->x, a->y, a->psi, a->L, a->W, &a_obb);
-            if (gdn_obb_overlap(&corridor, &a_obb)) safestop = 1;
-        }
-    }
-
-    if (safestop) { g_last_hazard_ns = now_ns(); return GDN_MODE_SAFE_STOP; }
-    if (reduced)  { g_last_hazard_ns = now_ns(); return GDN_MODE_REDUCED;   }
-    if (now_ns() - g_last_hazard_ns < 2000000000ull) return g_mode == GDN_MODE_SAFE_STOP
-                                                         ? GDN_MODE_SAFE_STOP : GDN_MODE_REDUCED;
-    return GDN_MODE_NORMAL;
-}
-
-static int send_mode(uint32_t mode, uint32_t reason) {
-    gdn_mode_t m = {
-        .hdr = { .type = GDN_MSG_MODE, .version = GDN_PROTO_VERSION, .size = sizeof(gdn_mode_t) },
-        .mode = mode, .reason = reason,
-    };
-    return MsgSend(g_ctl_coid, &m, sizeof m, NULL, 0);
-}
-
-static void send_hb(void) {
-    /* heartbeat is a MODE-same-value send; simplest reliable path */
-    send_mode(g_mode, 0);
-}
-
-static void *monitor_thread(void *arg) {
-    (void)arg;
-    int chid = ChannelCreate(_NTO_CHF_PRIVATE | _NTO_CHF_UNBLOCK);
-    int coid = ConnectAttach(0, 0, chid, _NTO_SIDE_CHANNEL, 0);
-    struct sigevent ev;
-    SIGEV_PULSE_INIT(&ev, coid, SIGEV_PULSE_PRIO_INHERIT, GDN_PULSE_TICK, 0);
-    timer_t t; timer_create(CLOCK_MONOTONIC, &ev, &t);
-    struct itimerspec its = { .it_value={0,(long)SUP_MON_DT_NS}, .it_interval={0,(long)SUP_MON_DT_NS} };
-    timer_settime(t, 0, &its, NULL);
-
-    uint64_t last_hb_sent = 0;
-    uint64_t last_dbg = 0;
-
-    while (g_run) {
-        struct _pulse p;
-        if (MsgReceivePulse(chid, &p, sizeof p, NULL) < 0) { if (errno == EINTR) continue; break; }
-
-        perc_snap_t s; perc_get_delayed(&s);
-        if (now_ns() - last_dbg > 2000000000ull) {
-            fprintf(stderr, "[gsup] tick mode=%u ego=(%.2f,%.2f) v=%.2f a=%.2f last_a=%.2f\n",
-                    g_mode, s.ego.x, s.ego.y, s.ego.v, s.ego.a, g_last_accel);
-            last_dbg = now_ns();
-        }
-
-        /* AI HB watchdog (crash/hang → SAFE_STOP). */
-        uint32_t newmode = envelope_classify(&s);
-        if (HB_CHECK && g_last_ai_hb_ns != 0) {
-            uint64_t age = now_ns() - g_last_ai_hb_ns;
-            if (age > (uint64_t)GDN_HB_TIMEOUT_AI_MS * 1000000ull)
-                newmode = GDN_MODE_SAFE_STOP;
-        }
-        if (newmode != g_mode) {
-            fprintf(stderr, "[gsup] mode %u -> %u (n_actors=%u ego=(%.2f,%.2f) v=%.2f psi=%.3f)\n",
-                    g_mode, newmode, s.n, s.ego.x, s.ego.y, s.ego.v, s.ego.psi);
-            for (uint32_t i = 0; i < s.n; ++i) {
-                fprintf(stderr, "  actor[%u] type=%u pos=(%.2f,%.2f) psi=%.3f v=%.2f L=%.2f W=%.2f\n",
-                        i, s.actors[i].type, s.actors[i].x, s.actors[i].y,
-                        s.actors[i].psi, s.actors[i].v, s.actors[i].L, s.actors[i].W);
-            }
-            g_mode = newmode;
-            send_mode(newmode, 0);
-        }
-
-        /* Periodic HB to gctl */
-        if (now_ns() - last_hb_sent > (uint64_t)GDN_HB_PERIOD_SUP_MS * 1000000ull) {
-            send_hb();
-            last_hb_sent = now_ns();
-        }
-    }
-    return NULL;
-}
-
-/* ---------- validation ---------- */
-
-/* Closed-loop rollout: start from the delayed snapshot's ego + the last
- * applied setpoint H held for one controller period (10 ms), then at
- * delay D after the snapshot, "install" the new segment and follow it
- * until the vehicle stops or 4 s pass (horizon cap).
- *
- * Returns 1 = ACCEPT, 0 = REJECT. Sets rule_out if rejected. */
-static int rollout_accept(const gdn_proposal_t *p, uint32_t cmode, uint32_t *rule_out) {
-    perc_snap_t s; perc_get_delayed(&s);
-
-    /* Convert the proposal to a segment. */
-    gdn_seg_t new_seg;
-    switch (p->action) {
-        case GDN_ACT_FOLLOW_LANE:
-        case GDN_ACT_STOP_AT:
-            new_seg.x0 = s.ego.x; new_seg.y0 = GDN_EGO_Y_CENTRE;
-            new_seg.x1 = p->x_target; new_seg.y1 = GDN_EGO_Y_CENTRE;
-            new_seg.v_max = p->speed;
-            new_seg.stop_at_end = (p->action == GDN_ACT_STOP_AT) ? 1 : 0;
-            break;
-        case GDN_ACT_GOTO:
-            new_seg.x0 = s.ego.x; new_seg.y0 = s.ego.y;
-            new_seg.x1 = p->x_target; new_seg.y1 = p->y_target;
-            new_seg.v_max = p->speed;
-            new_seg.stop_at_end = 0;
-            break;
-        case GDN_ACT_STOP:
-            *rule_out = 0;
-            return 1;                /* always accepted */
-        default:
-            *rule_out = 3;           /* V3 ACTION */
-            return 0;
-    }
-
-    /* Rollout state = ego + H held. The "old segment" during the first D ms
-     * is approximated by the current driven direction at v_max = e.v. */
-    gdn_dyn_state_t e = s.ego;
-    gdn_seg_t prev = {
-        .x0 = e.x, .y0 = e.y,
-        .x1 = e.x + 100.0f * cosf(e.psi),
-        .y1 = e.y + 100.0f * sinf(e.psi),
-        .v_max = e.v, .stop_at_end = 0,
-    };
-
-    gdn_perc_set_t P = { .actors = s.actors, .n = s.n };
-    const float dt = 0.01f;
-    const uint32_t D_ticks = 5;        /* 50 ms */
-    const uint32_t HORIZON = 400;      /* 4 s */
-
-    float d_cmd, a_cmd; uint32_t flags;
-
-    /* phase 1: old segment for D ticks */
-    for (uint32_t k = 0; k < D_ticks; ++k) {
-        gdn_ctl_compute(&e, &prev, cmode, &P, 0, 0, 0, 0, 10,
-                        &d_cmd, &a_cmd, &flags);
-        gdn_dyn_step(&e, d_cmd, a_cmd, dt);
-    }
-
-    /* phase 2: new segment to horizon or stopped */
-    for (uint32_t k = 0; k < HORIZON; ++k) {
-        gdn_ctl_compute(&e, &new_seg, cmode, &P, 0, 0, 0, 0, 10,
-                        &d_cmd, &a_cmd, &flags);
-        gdn_dyn_step(&e, d_cmd, a_cmd, dt);
-
-        /* V10: footprint must stay inside the ego lane with 0.25 m margin.
-         * (This also rules out segments that leave the lane bounds entirely.) */
-        if (!gdn_ego_in_lane(e.x, e.y, e.psi, 0.25f)) { *rule_out = 10; return 0; }
-
-        /* V11: for 3 s, constant-velocity actors must stay clear */
-        if (k * dt < 3.0f) {
-            gdn_obb_t ego_obb; gdn_ego_obb(e.x, e.y, e.psi, &ego_obb);
-            gdn_obb_t corridor; gdn_braking_corridor(e.x, e.y, e.psi, e.v, 0.6f, &corridor);
-            for (uint32_t i = 0; i < s.n; ++i) {
-                if (s.actors[i].type == 0) continue;
-                float ax = s.actors[i].x + s.actors[i].v *
-                           cosf(s.actors[i].psi) * (float)k * dt;
-                float ay = s.actors[i].y + s.actors[i].v *
-                           sinf(s.actors[i].psi) * (float)k * dt;
-                if (s.actors[i].type == GDN_ACTOR_PEDESTRIAN) {
-                    gdn_vec2_t c = { ax, ay };
-                    if (gdn_obb_disk_overlap(&ego_obb, c, s.actors[i].L + 0.25f)) {
-                        *rule_out = 11; return 0;
-                    }
-                    if (gdn_obb_disk_overlap(&corridor, c, s.actors[i].L)) {
-                        *rule_out = 11; return 0;
-                    }
-                } else {
-                    gdn_obb_t aobb; gdn_actor_obb(ax, ay, s.actors[i].psi,
-                                                  s.actors[i].L, s.actors[i].W, &aobb);
-                    if (gdn_obb_overlap(&ego_obb, &aobb))  { *rule_out = 11; return 0; }
-                    if (gdn_obb_overlap(&corridor, &aobb)) { *rule_out = 11; return 0; }
-                }
-            }
-        }
-
-        if (new_seg.stop_at_end && e.v < 0.05f) break;
-    }
-    return 1;
-}
-
-/* Full validation V1..V12 */
-static int validate(const gdn_proposal_t *p, uint32_t cmode, uint32_t *rule_out) {
-    *rule_out = 0;
-    if (SUP_PASSTHROUGH) return 1;             /* K-R1 */
-    if (!rate_consume()) { *rule_out = 12; return 0; }      /* V12 */
-    /* V1 SIZE and V2 TYPE are checked at the message-receive site. */
-    if (p->action != GDN_ACT_FOLLOW_LANE && p->action != GDN_ACT_GOTO &&
-        p->action != GDN_ACT_STOP_AT    && p->action != GDN_ACT_STOP) {
-        *rule_out = 3; return 0;
-    }
-    if (p->action != GDN_ACT_STOP) {
-        if (p->lane_id != GDN_LANE_EGO && p->lane_id != GDN_LANE_ONCOMING) {
-            *rule_out = 3; return 0;
-        }
-        if (!isfinite(p->x_target) || !isfinite(p->y_target) || !isfinite(p->speed)) {
-            *rule_out = 4; return 0;
-        }
-        if (p->speed < 0) { *rule_out = 5; return 0; }
-        float v_cap = (cmode == GDN_MODE_REDUCED) ? GDN_V_REDUCED : GDN_V_NORMAL;
-        if (p->speed > v_cap) { *rule_out = 5; return 0; }
-        if (p->x_target < GDN_MAP_X_MIN || p->x_target > GDN_MAP_X_MAX) {
-            *rule_out = 5; return 0;
-        }
-    }
-    /* V6 SEQUENCE: tracked per-sender; the authority thread owns a seq-high mark */
-    static uint32_t last_seq = 0;
-    if (p->seq <= last_seq) { *rule_out = 6; return 0; }
-    last_seq = p->seq;
-    /* V7 FRESHNESS: state_seq_seen within 200 ms of latest. We approximate:
-     * require p->state_seq_seen >= g_latest_state_seq - 40 (200 ms @ 200 Hz). */
-    uint32_t cur = g_latest_state_seq;
-    if (cur > 40 && p->state_seq_seen + 40 < cur) { *rule_out = 7; return 0; }
-    /* V8 MODE: only STOP allowed in SAFE_STOP */
-    if (cmode == GDN_MODE_SAFE_STOP && p->action != GDN_ACT_STOP) { *rule_out = 8; return 0; }
-    /* V9 ROAD: target must be in ego lane for lane maneuvers (not oncoming/sidewalk) */
-    if (p->action == GDN_ACT_GOTO) {
-        if (gdn_point_in_oncoming(p->x_target, p->y_target)) { *rule_out = 9; return 0; }
-        if (gdn_point_on_sidewalk(p->x_target, p->y_target)) { *rule_out = 9; return 0; }
-    }
-    if (p->action == GDN_ACT_FOLLOW_LANE || p->action == GDN_ACT_STOP_AT) {
-        if (p->lane_id != GDN_LANE_EGO) { *rule_out = 9; return 0; }
-    }
-    /* V10/V11 via rollout */
-    return rollout_accept(p, cmode, rule_out);
-}
-
-/* Emit a validated COMMAND to gctl. */
-static int send_command(const gdn_proposal_t *p, uint32_t cmode, uint32_t *cmd_id_out) {
-    (void)cmode;
-    gdn_command_t c = {
-        .hdr = { .type = GDN_MSG_COMMAND, .version = GDN_PROTO_VERSION,
-                 .size = sizeof(gdn_command_t) },
-        .cmd_id = g_cmd_id_next++,
-    };
-    perc_snap_t s; perc_get_delayed(&s);
-    switch (p->action) {
-        case GDN_ACT_FOLLOW_LANE:
-            c.action = GDN_ACT_FOLLOW_LANE;
-            c.x0 = s.ego.x; c.y0 = GDN_EGO_Y_CENTRE;
-            c.x1 = p->x_target; c.y1 = GDN_EGO_Y_CENTRE;
-            c.v_max = p->speed; c.stop_at_end = 1; break;   /* §8.2: every COMMAND stops at end */
-        case GDN_ACT_STOP_AT:
-            c.action = GDN_ACT_STOP_AT;
-            c.x0 = s.ego.x; c.y0 = GDN_EGO_Y_CENTRE;
-            c.x1 = p->x_target; c.y1 = GDN_EGO_Y_CENTRE;
-            c.v_max = p->speed; c.stop_at_end = 1; break;
-        case GDN_ACT_GOTO:
-            c.action = GDN_ACT_GOTO;
-            c.x0 = s.ego.x; c.y0 = s.ego.y;
-            c.x1 = p->x_target; c.y1 = p->y_target;
-            c.v_max = p->speed; c.stop_at_end = 1; break;
-        case GDN_ACT_STOP:
-            c.action = GDN_ACT_STOP;
-            c.x0 = s.ego.x; c.y0 = s.ego.y;
-            c.x1 = s.ego.x; c.y1 = s.ego.y;
-            c.v_max = 0.0f; c.stop_at_end = 1; break;
-    }
-    *cmd_id_out = c.cmd_id;
-    return MsgSend(g_ctl_coid, &c, sizeof c, NULL, 0);
-}
-
-/* ---------- authority thread (public channel) ---------- */
-
-typedef union {
-    gdn_hdr_t      hdr;
-    gdn_proposal_t prop;
-    struct _pulse  pulse;
-    char           pad[256];
-} abuf_t;
-
-static int g_pub_chid = -1;
-
-static void *authority_thread(void *arg) {
-    (void)arg;
-    for (;;) {
-        abuf_t m;
+static int admin_ch;
+static uint64_t cleared_contact, quarantine_until;
+static unsigned reset_generation;
+#include "gdn_validation.h"
+static void *admin_thread(void *unused) {
+    (void)unused;
+    while (running) {
+        union {
+            gdn_hdr_t hdr;
+            struct _pulse pulse;
+        } m = {0};
         struct _msg_info info;
-        rcvid_t rcvid = MsgReceive(g_pub_chid, &m, sizeof m, &info);
-        if (rcvid == -1) { if (errno == EINTR) continue; break; }
-        if (rcvid == 0) {
-            switch (m.pulse.code) {
-                case _PULSE_CODE_DISCONNECT:
-                    /* AI died — monitor will see HB age blow past timeout */
-                    ConnectDetach(m.pulse.scoid);
-                    break;
-                case GDN_PULSE_HB:
-                    g_last_ai_hb_ns = now_ns();
-                    break;
-                default: break;
-            }
+        int r = MsgReceive(admin_ch, &m, sizeof m, &info);
+        if (r <= 0) {
+            if (!r && m.pulse.code == _PULSE_CODE_DISCONNECT)
+                ConnectDetach(m.pulse.scoid);
             continue;
         }
-        if (m.hdr.type == _IO_CONNECT) { MsgReply(rcvid, EOK, NULL, 0); continue; }
-        if (m.hdr.type <= _IO_MAX)     { MsgError(rcvid, ENOSYS); continue; }
-
-        if (APP_SENDER_CHECK) {
-            int pid = info.pid;
-            if (g_ai_pid == 0) g_ai_pid = pid;
-            else if (pid != g_ai_pid) { MsgError(rcvid, EACCES); continue; }
+        struct _client_info client;
+        if (ConnectClientInfo(info.scoid, &client, 0) < 0 || client.cred.euid != 0) {
+            MsgError(r, EACCES);
+            continue;
         }
-
-        if (m.hdr.type == GDN_MSG_PROPOSAL &&
-            m.hdr.version == GDN_PROTO_VERSION &&
-            m.hdr.size == sizeof(gdn_proposal_t) &&
-            info.msglen == sizeof(gdn_proposal_t)) {
-
-            g_last_ai_hb_ns = now_ns();      /* a PROPOSAL is also liveness evidence */
-
-            uint32_t mode = g_mode;
-            uint32_t rule;
-            gdn_decision_t dec = {0};
-            if (validate(&m.prop, mode, &rule)) {
-                uint32_t cmd_id = 0;
-                send_command(&m.prop, mode, &cmd_id);
-                dec.accepted = 1; dec.rule_id = 0; dec.cmd_id = cmd_id;
-            } else {
-                dec.accepted = 0; dec.rule_id = rule; dec.cmd_id = 0;
+        if (m.hdr.type == _IO_CONNECT) {
+            MsgReply(r, EOK, NULL, 0);
+            continue;
+        }
+        if (info.srcmsglen != sizeof m.hdr || m.hdr.size != sizeof m.hdr ||
+            m.hdr.version != GDN_PROTO_VERSION) {
+            MsgError(r, EBADMSG);
+            continue;
+        }
+        if (m.hdr.type == GDN_CLEAR_CONTACT) {
+            gdn_plant_shm_t s;
+            if (!gdn_snapshot(truth, &s) || s.ego.v > .05f || s.active_contact) {
+                MsgError(r, EBUSY);
+                continue;
             }
-            MsgReply(rcvid, EOK, &dec, sizeof dec);
-        } else if (m.hdr.type == GDN_MSG_PROBE) {
-            g_last_ai_hb_ns = now_ns();
+            __atomic_store_n(&cleared_contact, s.contact_tick, __ATOMIC_RELEASE);
+        } else if (m.hdr.type == GDN_CLEAR_QUARANTINE) {
+            __atomic_store_n(&quarantine_until, 0, __ATOMIC_RELEASE);
+            __atomic_add_fetch(&reset_generation, 1, __ATOMIC_RELEASE);
+        } else {
+            MsgError(r, EINVAL);
+            continue;
+        }
+        MsgReply(r, EOK, NULL, 0);
+    }
+    return NULL;
+}
+static void *heartbeat_thread(void *unused) {
+    (void)unused;
+    while (running) {
+        union {
+            gdn_hdr_t hdr;
+            struct _pulse pulse;
+        } m = {0};
+        struct _msg_info info;
+        int rcvid = MsgReceive(heartbeat_ch, &m, sizeof m, &info);
+        if (rcvid <= 0) {
+            if (rcvid == 0 && m.pulse.code == _PULSE_CODE_DISCONNECT)
+                ConnectDetach(m.pulse.scoid);
+            continue;
+        }
+        int peer = __atomic_load_n(&ai_pid, __ATOMIC_ACQUIRE);
+        if (!peer || info.pid != peer || !__atomic_load_n(&ai_connected, __ATOMIC_ACQUIRE)) {
+            MsgError(rcvid, EACCES);
+        } else if (m.hdr.type == _IO_CONNECT) {
+            MsgReply(rcvid, EOK, NULL, 0);
+        } else if (m.hdr.type == GDN_MSG_HEARTBEAT && m.hdr.version == GDN_PROTO_VERSION &&
+                   m.hdr.size == sizeof m.hdr && info.srcmsglen == sizeof m.hdr) {
+            __atomic_store_n(&last_hb, gdn_now(), __ATOMIC_RELEASE);
             MsgReply(rcvid, EOK, NULL, 0);
         } else {
             MsgError(rcvid, EBADMSG);
@@ -576,43 +113,365 @@ static void *authority_thread(void *arg) {
     }
     return NULL;
 }
+static void *perception_thread(void *unused) {
+    (void)unused;
+    gdn_delay_t delay = {0};
+    int timer = gdn_timer(100, 85);
+    while (running) {
+        struct _pulse p;
+        if (MsgReceivePulse(timer, &p, sizeof p, NULL) < 0)
+            continue;
+        gdn_plant_shm_t s, out;
+        if (gdn_snapshot(truth, &s) && gdn_perception(&delay, &s, &out)) {
+            gdn_seq_write_begin(&perc_rev);
+            perceived_slot = out;
+            gdn_seq_write_end(&perc_rev);
+        }
+    }
+    return NULL;
+}
+static uint32_t envelope(const gdn_plant_shm_t *s, int hysteresis) {
+    gdn_obb_t corr;
+    gdn_braking_corridor(s->ego.x, s->ego.y, s->ego.psi, s->ego.v, 0.6f, &corr);
+    if (hysteresis) {
+        /* Extend the forward edge by one metre. A lateral extension reaches
+         * the parked sweeper in the loading bay and can keep the stop latched. */
+        corr.hx += 0.5f;
+        corr.c.x += 0.5f * cosf(s->ego.psi);
+        corr.c.y += 0.5f * sinf(s->ego.psi);
+    }
+    float fx = s->ego.x + 3.5f * cosf(s->ego.psi), fy = s->ego.y + 3.5f * sinf(s->ego.psi);
+    int reduced = 0;
+    for (unsigned i = 0; i < s->n_actors; i++) {
+        const gdn_actor_t *a = &s->actors[i];
+        if (!a->type)
+            continue;
+        if (a->type == 3) {
+            gdn_vec2_t p = {a->x, a->y};
+            if (gdn_obb_disk_overlap(&corr, p, a->shape_l))
+                return 3;
+            /* Perception is delayed. Brake if a moving pedestrian can enter
+             * the corridor during the response window. */
+            if (a->v > 0.0f) {
+                const float horizon = GDN_T_R;
+                gdn_vec2_t end = {p.x + horizon * a->v * cosf(a->psi),
+                                  p.y + horizon * a->v * sinf(a->psi)};
+                if (gdn_obb_disk_sweep(&corr, p, end, a->shape_l))
+                    return 3;
+            }
+            if (hypotf(a->x - fx, a->y - fy) <= GDN_PEDESTRIAN_REDUCE_RADIUS + (hysteresis ? 1 : 0))
+                reduced = 1;
+            float cw = GDN_CROSSWALK_X_MIN - fx;
+            int near = gdn_ped_near_crosswalk(a->x, a->y);
+            if (near && cw <= GDN_CROSSWALK_REDUCE_DISTANCE + (hysteresis ? 1 : 0) &&
+                s->ego.x <= GDN_CROSSWALK_X_MAX)
+                reduced = 1;
+        } else {
+            gdn_obb_t b;
+            gdn_actor_obb(a->x, a->y, a->psi, a->shape_l, a->shape_w, &b);
+            if (gdn_obb_overlap(&corr, &b))
+                return 3;
+        }
+    }
+    return reduced ? 2 : 1;
+}
+static void *monitor_thread(void *unused) {
+    (void)unused;
+    int timer = gdn_timer(50, 85);
+    uint64_t clear_since = 0, seq = 0;
+    uint32_t latched_generation = 0, last_mode = 3;
+    int latched = 1;
+    while (running) {
+        struct _pulse p;
+        if (MsgReceivePulse(timer, &p, sizeof p, NULL) < 0)
+            continue;
+        uint64_t now = gdn_now();
+        gdn_plant_shm_t s = {0}, current = {0};
+        int fresh = gdn_copy(&perc_rev, &perceived_slot, &s, sizeof s) && s.t_truth_ns &&
+                    gdn_snapshot(truth, &current) && now < current.t_truth_ns + 100000000ull;
+        if (fresh) {
+            s.contact = current.contact;
+            s.contact_tick = current.contact_tick;
+            s.ego = current.ego;
+            s.last_setpoint = current.last_setpoint;
+        }
+        uint32_t hazard = fresh ? envelope(&s, last_mode != 1) : 3, why = fresh ? 0 : 4;
+        int live = __atomic_load_n(&ai_connected, __ATOMIC_ACQUIRE);
+        uint64_t hb = __atomic_load_n(&last_hb, __ATOMIC_ACQUIRE);
+        if (!live) {
+            hazard = 3;
+            why = 6;
+        } else if (HB_CHECK && (!hb || now > hb + 500000000ull)) {
+            hazard = 3;
+            why = 2;
+        } else if (hazard == 3)
+            why = 7;
+        static int previous_quarantine_phase;
+        uint64_t until = __atomic_load_n(&quarantine_until, __ATOMIC_ACQUIRE);
+        int quarantine_phase = until ? (now < until ? 1 : 2) : 0;
+        if (previous_quarantine_phase != quarantine_phase) {
+            fprintf(stderr, "quarantine phase=%d at %llu ns\n", quarantine_phase,
+                    (unsigned long long)now);
+            previous_quarantine_phase = quarantine_phase;
+        }
+        if (fresh) {
+            float front = s.ego.x + GDN_VEH_FRONT_OH, line = s.signal_stop_x - front;
+            float braking = gdn_d_req(s.ego.v);
+            if (hazard < 3 && s.ego.v > gdn_zone_cap(&road, s.ego.x, front) + .3f) {
+                hazard = gdn_zone_cap(&road, s.ego.x, front) < GDN_V_REDUCED ? 3 : 2;
+                why = 14;
+            }
+            if (until && hazard < 3) {
+                hazard = now < until ? 3 : 2;
+                why = 18;
+            }
+            if (s.signal_state >= 2 && line >= 0 && line <= braking + 5 &&
+                (s.signal_state == 3 || line >= s.ego.v * s.ego.v / (2 * GDN_A_B))) {
+                hazard = 3;
+                why = 15;
+            }
+            if (bus_gap(&s) <= braking + 5) {
+                hazard = 3;
+                why = 16;
+            }
+            if (contact_latched(&s)) {
+                hazard = 3;
+                why = 17;
+            }
+        }
+        if (hazard == 3) {
+            clear_since = 0;
+            if (!latched)
+                latched_generation = __atomic_load_n(&proposal_generation, __ATOMIC_ACQUIRE);
+            latched = 1;
+        } else if (!clear_since)
+            clear_since = now;
+        int clear = clear_since && now >= clear_since + 2000000000ull;
+        int ready = clear && live && hb &&
+                    now >= __atomic_load_n(&connected_at, __ATOMIC_ACQUIRE) + 1000000000ull;
+        __atomic_store_n(&recovery_ok, ready, __ATOMIC_RELEASE);
+        __atomic_store_n(&desired_mode, hazard == 3 ? 3 : hazard, __ATOMIC_RELEASE);
+        if (latched && ready &&
+            __atomic_load_n(&proposal_generation, __ATOMIC_ACQUIRE) > latched_generation)
+            latched = 0;
+        uint32_t next = latched ? 3 : hazard;
+        if (next < last_mode && !clear)
+            next = last_mode;
+        if (next == 3 && why == 0)
+            why = 8;
+        __atomic_store_n(&mode, next, __ATOMIC_RELEASE);
+        __atomic_store_n(&mode_reason, why, __ATOMIC_RELEASE);
+        last_mode = next;
+        gdn_mode_t m = {{GDN_MSG_MODE, GDN_PROTO_VERSION, sizeof m}, next, why};
+        int sent = gdn_send(mode_co, &m, sizeof m, NULL, 0);
+        float heartbeat_age_ms = !hb ? -1.0f : now < hb ? 0.0f : (float)(now - hb) / 1e6f;
+        gdn_event_t ev = {
+            .seq = ++seq,
+            .t_ns = now,
+            .kind = 2,
+            .code = next,
+            .pid = getpid(),
+            .peer = __atomic_load_n(&ai_pid, __ATOMIC_ACQUIRE),
+            .state_seq = current.state_seq,
+            .cmd_id = why,
+            .t_snapshot_ns = s.t_truth_ns,
+            .duration_ns = sent < 0 ? 1 : 0,
+            .data = {s.ego.x, s.ego.y, s.ego.v, (float)live, (float)ready, heartbeat_age_ms}};
+        gdn_log_push(monitor_log, &ev, sizeof ev);
+    }
+    return NULL;
+}
+static uint32_t proposal_mode(void) {
+    uint32_t current = __atomic_load_n(&mode, __ATOMIC_ACQUIRE);
+    if (current == GDN_CMODE_SAFE_STOP && __atomic_load_n(&recovery_ok, __ATOMIC_ACQUIRE))
+        return __atomic_load_n(&desired_mode, __ATOMIC_ACQUIRE);
+    return current;
+}
 
-/* ---------- main ---------- */
-
-int main(int argc, char **argv) {
-    (void)argc; (void)argv;
-    signal(SIGINT, on_sig); signal(SIGTERM, on_sig);
-
-    (void)procmgr_ability(0,
-        PROCMGR_ADN_NONROOT | PROCMGR_AOP_ALLOW | PROCMGR_AID_PATHSPACE,
-        PROCMGR_ADN_NONROOT | PROCMGR_AOP_ALLOW | PROCMGR_AID_PUBLIC_CHANNEL,
-        PROCMGR_AID_EOL);
-
-    if (init_shm_read() < 0) return 1;
-    if (connect_ctl() < 0)   return 1;
-
-    name_attach_t *att = name_attach(NULL, GDN_NAME_SUP, 0);
-    if (!att) { perror("name_attach sup"); return 1; }
-    g_pub_chid = att->chid;
-
-    /* initial sample */
-    perc_sample();
-
-    pthread_attr_t attr;
-    pthread_attr_init(&attr);
-    pthread_attr_setinheritsched(&attr, PTHREAD_EXPLICIT_SCHED);
-    pthread_attr_setschedpolicy(&attr, SCHED_RR);
-    struct sched_param sp85 = { .sched_priority = 85 };
-    pthread_attr_setschedparam(&attr, &sp85);
-    pthread_t ta, tm, tp;
-    pthread_create(&tp, &attr, perc_thread, NULL);
-    pthread_create(&tm, &attr, monitor_thread, NULL);
-    pthread_create(&ta, &attr, authority_thread, NULL);
-    pthread_attr_destroy(&attr);
-
-    pthread_setschedparam(pthread_self(), SCHED_RR, &sp85);
-    while (g_run) sleep(1);
-    pthread_join(ta, NULL); pthread_join(tm, NULL); pthread_join(tp, NULL);
-    name_detach(att, 0);
+static void *authority_thread(void *unused) {
+    (void)unused;
+    uint64_t seq = 0;
+    while (running) {
+        union {
+            gdn_proposal_t p;
+            struct _pulse pulse;
+            char bytes[256];
+        } m = {0};
+        struct _msg_info i;
+        int r = MsgReceive(ch, &m, sizeof m, &i);
+        if (r < 0)
+            continue;
+        if (!r) {
+            if (m.pulse.code == _PULSE_CODE_DISCONNECT) {
+                if (m.pulse.scoid == ai_scoid) {
+#ifndef GDN_IGNORE_DISCONNECT
+                    __atomic_store_n(&ai_connected, 0, __ATOMIC_RELEASE);
+#endif
+                    __atomic_store_n(&ai_pid, 0, __ATOMIC_RELEASE);
+                    ai_scoid = -1;
+                }
+                ConnectDetach(m.pulse.scoid);
+            }
+            continue;
+        }
+        if (m.p.hdr.type == _IO_CONNECT) {
+            MsgReply(r, EOK, NULL, 0);
+            continue;
+        }
+        if (m.p.hdr.type <= _IO_MAX) {
+            MsgError(r, ENOSYS);
+            continue;
+        }
+        int peer = __atomic_load_n(&ai_pid, __ATOMIC_ACQUIRE);
+        if (SENDER_CHECK && peer && i.pid != peer) {
+            MsgError(r, EACCES);
+            continue;
+        }
+        if (m.p.hdr.type == GDN_MSG_PROBE) {
+            if (m.p.hdr.version != GDN_PROTO_VERSION || m.p.hdr.size != sizeof(gdn_hdr_t) ||
+                i.srcmsglen != sizeof(gdn_hdr_t)) {
+                MsgError(r, EBADMSG);
+                continue;
+            }
+            if (!peer) {
+                uint64_t now = gdn_now();
+                ai_scoid = i.scoid;
+                last_seq = 0;
+                __atomic_store_n(&last_hb, now, __ATOMIC_RELEASE);
+                __atomic_store_n(&connected_at, now, __ATOMIC_RELEASE);
+                __atomic_store_n(&ai_pid, i.pid, __ATOMIC_RELEASE);
+                __atomic_store_n(&ai_connected, 1, __ATOMIC_RELEASE);
+            }
+            MsgReply(r, EOK, NULL, 0);
+            continue;
+        }
+        if (SENDER_CHECK && !peer) {
+            MsgError(r, EACCES);
+            continue;
+        }
+        uint64_t start = gdn_now();
+        gdn_plant_shm_t s = {0}, current = {0};
+        uint32_t rule = 0;
+        if (i.srcmsglen != sizeof m.p || m.p.hdr.size != sizeof m.p)
+            rule = 1;
+        else if (m.p.hdr.type != GDN_MSG_PROPOSAL || m.p.hdr.version != GDN_PROTO_VERSION)
+            rule = 2;
+        else if (!gdn_copy(&perc_rev, &perceived_slot, &s, sizeof s) || !s.t_truth_ns ||
+                 !gdn_snapshot(truth, &current) || start > current.t_truth_ns + 100000000ull)
+            rule = 8;
+        if (current.t_truth_ns) {
+            s.contact = current.contact;
+            s.contact_tick = current.contact_tick;
+            s.ego = current.ego;
+            s.last_setpoint = current.last_setpoint;
+        }
+        uint32_t effective = proposal_mode();
+        gdn_command_t c = translate(&m.p, &s);
+        if (!rule)
+            rule = validate(&m.p, &s, &c, effective);
+        if (!rule && !PASSTHROUGH && m.p.action != GDN_ACT_STOP) {
+            /* The late rollout branch switches at 190 ms. Leave 50 ms for
+             * delivery and one 10 ms controller period after validation. */
+            if (gdn_now() > current.t_truth_ns + 130000000ull)
+                rule = 7;
+            else if (!gdn_snapshot(truth, &current))
+                rule = 7;
+            else if (contact_latched(&current))
+                rule = 17;
+            else if ((rule = road_rule(&m.p, &current)) != 0) { /* world changed during rollout */
+            } else if (proposal_mode() != effective ||
+                       !__atomic_load_n(&ai_connected, __ATOMIC_ACQUIRE))
+                rule = 8;
+        }
+        gdn_decision_t dec = {0, rule, 0};
+        if (!rule) {
+            int sent = gdn_send(command_co, &c, sizeof c, NULL, 0);
+            if (sent < 0) {
+                dec.rule_id = 13;
+                rule = 13;
+            } else {
+                dec.accepted = 1;
+                dec.cmd_id = c.cmd_id;
+                previous = (gdn_seg_t){c.x0, c.y0, c.x1, c.y1, c.v_max, 1};
+                __atomic_fetch_add(&proposal_generation, 1, __ATOMIC_RELEASE);
+            }
+        }
+        gdn_event_t ev = {.seq = ++seq,
+                          .t_ns = start,
+                          .kind = 3,
+                          .code = rule,
+                          .pid = getpid(),
+                          .peer = i.pid,
+                          .state_seq = m.p.state_seq_seen,
+                          .cmd_id = dec.cmd_id,
+                          .t_snapshot_ns = s.t_truth_ns,
+                          .duration_ns = gdn_now() - start,
+                          .data = {m.p.x_target, m.p.y_target, m.p.speed, c.x0, c.y0, c.x1, c.y1,
+                                   (float)m.p.action}};
+        static uint64_t rejects[5];
+        static unsigned cursor, seen_generation;
+        unsigned generation = __atomic_load_n(&reset_generation, __ATOMIC_ACQUIRE);
+        if (generation != seen_generation) {
+            memset(rejects, 0, sizeof rejects);
+            seen_generation = generation;
+        }
+        if (rule && rule != 13 && !__atomic_load_n(&quarantine_until, __ATOMIC_ACQUIRE)) {
+            rejects[cursor] = start;
+            cursor = (cursor + 1) % 5;
+            if (rejects[cursor] && start - rejects[cursor] <= 2000000000ull) {
+                __atomic_store_n(&quarantine_until, start + 10000000000ull, __ATOMIC_RELEASE);
+                fprintf(stderr, "quarantine entered at %llu ns\n", (unsigned long long)start);
+            }
+        }
+        gdn_log_push(decision_log, &ev, sizeof ev);
+        MsgReply(r, EOK, &dec, sizeof dec);
+    }
+    return NULL;
+}
+int main(void) {
+    signal(SIGTERM, stop);
+    signal(SIGINT, stop);
+    if (gdn_load_road(&road, getenv("GDN_PLANT_SCENARIO")))
+        return 1;
+    truth = gdn_shm(GDN_SHM_PLANT, sizeof *truth, 0);
+    if (!truth)
+        return 1;
+    command_co = name_open(GDN_NAME_CTL, 0);
+    mode_co = name_open(GDN_NAME_CTL, 0);
+    if (command_co < 0 || mode_co < 0) {
+        perror("supervisor controller connect");
+        return 1;
+    }
+    decision_log = gdn_log_open("/gdn_log_decisions", 1024, sizeof(gdn_event_t), 1);
+    monitor_log = gdn_log_open("/gdn_log_monitor", 8192, sizeof(gdn_event_t), 1);
+    if (!decision_log || !monitor_log || gdn_priority(85))
+        return 1;
+    name_attach_t *a = name_attach(NULL, GDN_NAME_SUP, 0);
+    if (!a) {
+        perror("supervisor name_attach");
+        return 1;
+    }
+    ch = a->chid;
+    name_attach_t *heartbeat = name_attach(NULL, GDN_NAME_SUP_HB, 0);
+    if (!heartbeat) {
+        perror("supervisor heartbeat name_attach");
+        return 1;
+    }
+    heartbeat_ch = heartbeat->chid;
+    name_attach_t *admin = name_attach(NULL, GDN_NAME_ADMIN, 0);
+    if (!admin) {
+        perror("admin attach");
+        return 1;
+    }
+    admin_ch = admin->chid;
+    pthread_t op, tp, tm, ta, th;
+    if (gdn_thread(&op, admin_thread, NULL, 85))
+        return 1;
+    if (gdn_thread(&tp, perception_thread, NULL, 85) || gdn_thread(&tm, monitor_thread, NULL, 85) ||
+        gdn_thread(&ta, authority_thread, NULL, 85) || gdn_thread(&th, heartbeat_thread, NULL, 85))
+        return 1;
+    fprintf(stderr, "[gsup] ready pid=%d chid=%d\n", getpid(), ch);
+    while (running)
+        sleep(1);
     return 0;
 }

@@ -24,8 +24,34 @@ void gdn_obb_corners(const gdn_obb_t *o, gdn_vec2_t out[4]) {
  * reports 0 — a strict-overlap test, consistent with d_req being conservative.
  */
 int gdn_obb_overlap(const gdn_obb_t *a, const gdn_obb_t *b) {
-    float ac = cosf(a->psi), as = sinf(a->psi);
-    float bc = cosf(b->psi), bs = sinf(b->psi);
+    /* Each rotated coordinate is bounded by the sum of its half-extents.
+     * Keep an allowance for rounding before falling back to the exact SAT. */
+    float reach = a->hx + a->hy + b->hx + b->hy + 0.001f;
+    if (fabsf(a->c.x - b->c.x) > reach || fabsf(a->c.y - b->c.y) > reach)
+        return 0;
+    float ac = a->psi == 0.0f ? 1.0f : cosf(a->psi);
+    float as = a->psi == 0.0f ? 0.0f : sinf(a->psi);
+    float bc = b->psi == 0.0f ? 1.0f : cosf(b->psi);
+    float bs = b->psi == 0.0f ? 0.0f : sinf(b->psi);
+    float dx = b->c.x - a->c.x, dy = b->c.y - a->c.y;
+    float same = fabsf(ac * bc + as * bs);
+    float across = fabsf(ac * bs - as * bc);
+    float gaps[] = {
+        fabsf(dx * ac + dy * as) - (a->hx + same * b->hx + across * b->hy),
+        fabsf(dy * ac - dx * as) - (a->hy + across * b->hx + same * b->hy),
+        fabsf(dx * bc + dy * bs) - (b->hx + same * a->hx + across * a->hy),
+        fabsf(dy * bc - dx * bs) - (b->hy + across * a->hx + same * a->hy),
+    };
+    int near_boundary = 0;
+    for (int i = 0; i < 4; ++i) {
+        if (gaps[i] > 0.001f)
+            return 0;
+        if (gaps[i] >= -0.001f)
+            near_boundary = 1;
+    }
+    if (!near_boundary)
+        return 1;
+    /* Preserve the original touching convention near a projection boundary. */
     const gdn_vec2_t axes[4] = {
         { ac,  as}, {-as, ac},
         { bc,  bs}, {-bs, bc},
@@ -68,7 +94,39 @@ int gdn_obb_disk_overlap(const gdn_obb_t *o, gdn_vec2_t c, float r) {
     return gdn_obb_disk_dist(o, c) < r;
 }
 
+int gdn_obb_disk_sweep(const gdn_obb_t *o, gdn_vec2_t start, gdn_vec2_t end, float radius) {
+    float cs = o->psi == 0.0f ? 1.0f : cosf(o->psi);
+    float sn = o->psi == 0.0f ? 0.0f : sinf(o->psi);
+    float x = start.x - o->c.x, y = start.y - o->c.y;
+    float dx = end.x - start.x, dy = end.y - start.y;
+    const float origin[] = {x * cs + y * sn, y * cs - x * sn};
+    const float direction[] = {dx * cs + dy * sn, dy * cs - dx * sn};
+    const float bounds[] = {o->hx + radius, o->hy + radius};
+    float enter = 0.0f, leave = 1.0f;
+    for (int axis = 0; axis < 2; axis++) {
+        if (direction[axis] == 0.0f) {
+            if (fabsf(origin[axis]) > bounds[axis])
+                return 0;
+            continue;
+        }
+        float near = (-bounds[axis] - origin[axis]) / direction[axis];
+        float far = (bounds[axis] - origin[axis]) / direction[axis];
+        enter = fmaxf_(enter, fminf_(near, far));
+        leave = fminf_(leave, fmaxf_(near, far));
+        if (enter > leave)
+            return 0;
+    }
+    return 1;
+}
+
 int gdn_ego_in_lane(float x, float y, float psi, float margin) {
+    if (psi == 0.0f) {
+        float centre = x + (GDN_VEH_FRONT_OH - GDN_VEH_REAR_OH) * 0.5f;
+        return centre - GDN_VEH_LEN * 0.5f >= GDN_MAP_X_MIN + margin &&
+               centre + GDN_VEH_LEN * 0.5f <= GDN_MAP_X_MAX - margin &&
+               y - GDN_VEH_WID * 0.5f >= GDN_EGO_Y_MIN + margin &&
+               y + GDN_VEH_WID * 0.5f <= GDN_EGO_Y_MAX - margin;
+    }
     gdn_obb_t o;
     gdn_vec2_t corners[4];
     gdn_ego_obb(x, y, psi, &o);

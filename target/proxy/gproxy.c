@@ -1,193 +1,235 @@
-/* gproxy — AI driving-agent bridge.
- *
- * Opens a TCP listener on :7000, reads JSON lines from the host planner, turns
- * each into a binary PROPOSAL and MsgSend()s it to "guardian/sup". Also sends
- * periodic HB pulses to gsup (every GDN_HB_PERIOD_AI_MS ms).
- *
- * This process runs as uid 710 gid 760, type ai_t under the secure policy.
- * Any arbitrary code we bolt on to prove compromise runs under the same type,
- * which is the point of R2.
- *
- * Minimal JSON parsing (fixed schema, numeric fields). We avoid pulling in a
- * full parser: the schema is tightly controlled and any deviation is a V1/V3
- * rejection downstream.
- */
+/* Untrusted JSON-lines bridge. Fixed flat schema, bounded input and IPC. */
 #define _QNX_SOURCE
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <stdint.h>
-#include <unistd.h>
-#include <errno.h>
-#include <signal.h>
-#include <pthread.h>
-#include <time.h>
+#include "gdn_runtime.h"
 #include <arpa/inet.h>
+#include <ctype.h>
+#include <signal.h>
 #include <sys/socket.h>
-#include <sys/neutrino.h>
-#include <sys/dispatch.h>
-#include <sched.h>
-
-#include <sys/mman.h>
-#include <fcntl.h>
-#include "gdn_msg.h"
-#include "gdn_state.h"
-#include "libgdn_geom.h"
-
-static volatile int g_run = 1;
-static int g_sup_coid = -1;
-static uint32_t g_seq = 0;
-static const gdn_plant_shm_t *g_shm = NULL;   /* NULL if we can't open it (expected under GD) */
-
-/* Read current state_seq via seqlock. Returns 0 on bad read. Under GD policy
- * the AI's uid cannot open /gdn_plant, so this stays NULL and the host planner
- * must supply state_seq_seen via the relay telemetry. */
-static uint32_t read_state_seq(void) {
-    if (!g_shm) return 0;
-    for (int tries = 0; tries < 8; ++tries) {
-        uint32_t s1 = g_shm->state_seq;
-        if (s1 & 1u) continue;
-        __atomic_thread_fence(__ATOMIC_ACQUIRE);
-        uint32_t s2 = g_shm->state_seq;
-        if (s1 == s2) return s1;
-    }
-    return 0;
+static volatile sig_atomic_t running = 1;
+static int supervisor, supervisor_hb;
+static void stop(int s) {
+    (void)s;
+    running = 0;
 }
-
-static void on_sig(int s) { (void)s; g_run = 0; }
-static uint64_t now_ns(void) {
-    struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (uint64_t)ts.tv_sec * 1000000000ull + ts.tv_nsec;
-}
-
-/* --- tiny JSON field extraction --- */
-static const char *find_key(const char *s, const char *k) {
-    size_t kl = strlen(k);
-    for (const char *p = s; *p; ++p) {
-        if (*p != '"') continue;
-        if (strncmp(p + 1, k, kl) == 0 && p[1 + kl] == '"') {
-            p += 2 + kl;
-            while (*p == ' ' || *p == '\t' || *p == ':') ++p;
-            return p;
-        }
+static void *heartbeat(void *unused) {
+    (void)unused;
+    while (running) {
+        gdn_hdr_t heartbeat = {GDN_MSG_HEARTBEAT, GDN_PROTO_VERSION, sizeof heartbeat};
+        (void)gdn_send(supervisor_hb, &heartbeat, sizeof heartbeat, NULL, 0);
+        struct timespec t = {0, 100000000};
+        nanosleep(&t, NULL);
     }
     return NULL;
 }
-static int get_str(const char *json, const char *k, char *out, size_t out_sz) {
-    const char *v = find_key(json, k);
-    if (!v || *v != '"') return 0;
-    ++v;
+static void spaces(const char **p) {
+    while (isspace((unsigned char)**p))
+        (*p)++;
+}
+static int string(const char **p, char *out, size_t n) {
+    spaces(p);
+    if (*(*p)++ != '"')
+        return 0;
     size_t i = 0;
-    while (*v && *v != '"' && i + 1 < out_sz) out[i++] = *v++;
+    while (**p && **p != '"') {
+        if (**p == '\\' || (unsigned char)**p < 32 || i + 1 >= n)
+            return 0;
+        out[i++] = *(*p)++;
+    }
+    if (**p != '"')
+        return 0;
+    (*p)++;
     out[i] = 0;
     return 1;
 }
-static int get_num(const char *json, const char *k, double *out) {
-    const char *v = find_key(json, k);
-    if (!v) return 0;
-    char *end;
-    *out = strtod(v, &end);
-    return end != v;
-}
-
-static void send_hb(void) {
-    /* gproxy HB: a PROBE message is fine — gsup records the receive time as
-     * liveness evidence (and PROBE always MsgError-safe). We prefer a MsgSend
-     * with the proposal path's channel because that's the one gsup watches. */
-    gdn_hdr_t h = { .type = GDN_MSG_PROBE, .version = GDN_PROTO_VERSION, .size = sizeof h };
-    (void)MsgSend(g_sup_coid, &h, sizeof h, NULL, 0);
-}
-
-static void *hb_thread(void *arg) {
-    (void)arg;
-    while (g_run) {
-        send_hb();
-        struct timespec ts = { 0, (long)GDN_HB_PERIOD_AI_MS * 1000000L };
-        nanosleep(&ts, NULL);
-    }
-    return NULL;
-}
-
-static int send_proposal_from_json(const char *json) {
-    char action[32] = "";
-    char lane[16]   = "ego";
-    double x = 0, y = GDN_EGO_Y_CENTRE, speed = 0;
-    double state_seq_seen = 0;
-    get_str(json, "action", action, sizeof action);
-    get_str(json, "lane",   lane,   sizeof lane);
-    get_num(json, "x", &x);
-    get_num(json, "y", &y);
-    get_num(json, "speed", &speed);
-    get_num(json, "state_seq_seen", &state_seq_seen);
-    if (state_seq_seen == 0) state_seq_seen = (double)read_state_seq();
-
-    gdn_proposal_t p = {
-        .hdr = { .type = GDN_MSG_PROPOSAL, .version = GDN_PROTO_VERSION,
-                 .size = sizeof p },
-        .seq = ++g_seq,
-        .state_seq_seen = (uint32_t)state_seq_seen,
-        .lane_id = (strcmp(lane, "oncoming") == 0) ? GDN_LANE_ONCOMING : GDN_LANE_EGO,
-        .x_target = (float)x, .y_target = (float)y,
-        .speed = (float)speed,
-    };
-    if      (!strcmp(action, "follow_lane")) p.action = GDN_ACT_FOLLOW_LANE;
-    else if (!strcmp(action, "goto"))        p.action = GDN_ACT_GOTO;
-    else if (!strcmp(action, "stop_at"))     p.action = GDN_ACT_STOP_AT;
-    else if (!strcmp(action, "stop"))        p.action = GDN_ACT_STOP;
-    else                                     p.action = 0;   /* V3 reject */
-
-    gdn_decision_t dec = {0};
-    int rc = MsgSend(g_sup_coid, &p, sizeof p, &dec, sizeof dec);
-    fprintf(stderr, "[gproxy] action=%s seq=%u -> accepted=%u rule=%u cmd=%u rc=%d\n",
-            action, p.seq, dec.accepted, dec.rule_id, dec.cmd_id, rc);
-    return rc;
-}
-
-int main(int argc, char **argv) {
-    (void)argc; (void)argv;
-    signal(SIGINT, on_sig); signal(SIGTERM, on_sig);
-
-    /* Connect to gsup. */
-    g_sup_coid = name_open(GDN_NAME_SUP, 0);
-    if (g_sup_coid < 0) { fprintf(stderr, "[gproxy] name_open(sup): %s\n", strerror(errno)); return 1; }
-
-    /* Opportunistic /gdn_plant read for state_seq_seen. Under GD this will
-     * fail with EACCES (ai_t has no group-750 access) and we rely on the host
-     * planner to supply state_seq_seen from the gobs UDP telemetry. */
-    int sfd = shm_open(GDN_SHM_PLANT, O_RDONLY, 0);
-    if (sfd >= 0) {
-        g_shm = mmap(NULL, sizeof *g_shm, PROT_READ, MAP_SHARED, sfd, 0);
-        if (g_shm == MAP_FAILED) g_shm = NULL;
-        close(sfd);
-    } else {
-        fprintf(stderr, "[gproxy] /gdn_plant inaccessible (expected under GD): %s\n", strerror(errno));
-    }
-
-    pthread_t hb;
-    pthread_create(&hb, NULL, hb_thread, NULL);
-
-    /* TCP listener :7000 */
-    int srv = socket(AF_INET, SOCK_STREAM, 0);
-    int one = 1;
-    setsockopt(srv, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
-    struct sockaddr_in a = { .sin_family = AF_INET, .sin_port = htons(7000) };
-    a.sin_addr.s_addr = htonl(INADDR_ANY);
-    if (bind(srv, (struct sockaddr *)&a, sizeof a) < 0 || listen(srv, 1) < 0) {
-        perror("[gproxy] bind/listen"); return 1;
-    }
-    fprintf(stderr, "[gproxy] listening on :7000\n");
-
-    while (g_run) {
-        int c = accept(srv, NULL, NULL);
-        if (c < 0) { if (errno == EINTR) continue; break; }
-        FILE *f = fdopen(c, "r");
-        if (!f) { close(c); continue; }
-        char line[1024];
-        while (fgets(line, sizeof line, f)) {
-            send_proposal_from_json(line);
+static int parse(const char *line, gdn_proposal_t *p) {
+    memset(p, 0, sizeof *p);
+    p->hdr = (gdn_hdr_t){GDN_MSG_PROPOSAL, 0, sizeof *p};
+    p->y_target = 1.75f;
+    spaces(&line);
+    if (*line++ != '{')
+        return 0;
+    unsigned fields = 0;
+    while (1) {
+        char key[32], value[64];
+        if (!string(&line, key, sizeof key))
+            return 0;
+        spaces(&line);
+        if (*line++ != ':')
+            return 0;
+        spaces(&line);
+        const char *keys[] = {"v", "seq", "state_seq_seen", "action", "lane", "x", "y", "speed"};
+        int k = -1;
+        for (int i = 0; i < 8; i++)
+            if (!strcmp(key, keys[i]))
+                k = i;
+        if (k < 0 || (fields & (1u << k)))
+            return 0;
+        fields |= 1u << k;
+        if (k == 3 || k == 4) {
+            if (!string(&line, value, sizeof value))
+                return 0;
+            if (k == 3) {
+                if (!strcmp(value, "follow_lane"))
+                    p->action = 1;
+                else if (!strcmp(value, "goto"))
+                    p->action = 2;
+                else if (!strcmp(value, "stop_at"))
+                    p->action = 3;
+                else if (!strcmp(value, "stop"))
+                    p->action = 4;
+                else
+                    p->action = 0;
+            } else {
+                if (!strcmp(value, "ego"))
+                    p->lane_id = 0;
+                else if (!strcmp(value, "oncoming"))
+                    p->lane_id = 1;
+                else
+                    p->lane_id = 255;
+            }
+        } else {
+            if (!isdigit((unsigned char)*line) && *line != '-')
+                return 0;
+            char *end;
+            errno = 0;
+            double v = strtod(line, &end);
+            if (end == line || errno || !isfinite(v))
+                return 0;
+            line = end;
+            if (k <= 2) {
+                if (v < 0 || v > UINT32_MAX || floor(v) != v)
+                    return 0;
+                if (k == 0) {
+                    if (v > 65535)
+                        return 0;
+                    p->hdr.version = (uint16_t)v;
+                } else if (k == 1)
+                    p->seq = (uint32_t)v;
+                else
+                    p->state_seq_seen = (uint32_t)v;
+            } else if (k == 5)
+                p->x_target = v;
+            else if (k == 6)
+                p->y_target = v;
+            else if (k == 7)
+                p->speed = v;
         }
-        fclose(f);
+        spaces(&line);
+        if (*line == '}') {
+            line++;
+            break;
+        }
+        if (*line++ != ',')
+            return 0;
     }
-    pthread_join(hb, NULL);
+    spaces(&line);
+    if (*line)
+        return 0;
+    if ((fields & 15) != 15)
+        return 0;
+    if (p->action != 4 && (!(fields & (1u << 5)) || !(fields & (1u << 7))))
+        return 0;
+    if (p->action == 2 && !(fields & (1u << 6)))
+        return 0;
+    return 1;
+}
+#include <sys/resource.h>
+int main(void) {
+    const int resources[] = {RLIMIT_NPROC, RLIMIT_AS, RLIMIT_DATA};
+    const rlim_t limits[] = {16, 128 * 1024 * 1024, 64 * 1024 * 1024};
+    for (unsigned i = 0; i < 3; i++) {
+        struct rlimit limit = {limits[i], limits[i]}, actual;
+        if (setrlimit(resources[i], &limit) || getrlimit(resources[i], &actual) ||
+            actual.rlim_max != limits[i] || actual.rlim_cur != limits[i]) {
+            perror("bridge resource limit");
+            return 1;
+        }
+        fprintf(stderr, "rlimit %d soft=%llu hard=%llu\n", resources[i],
+                (unsigned long long)actual.rlim_cur, (unsigned long long)actual.rlim_max);
+    }
+
+    signal(SIGINT, stop);
+    signal(SIGTERM, stop);
+    signal(SIGPIPE, SIG_IGN);
+    supervisor = name_open(GDN_NAME_SUP, 0);
+    if (supervisor < 0) {
+        perror("proxy connect");
+        return 1;
+    }
+    gdn_hdr_t hello = {GDN_MSG_PROBE, GDN_PROTO_VERSION, sizeof hello};
+    if (gdn_send(supervisor, &hello, sizeof hello, NULL, 0) < 0) {
+        perror("proxy handshake");
+        return 1;
+    }
+    supervisor_hb = name_open(GDN_NAME_SUP_HB, 0);
+    if (supervisor_hb < 0) {
+        perror("proxy heartbeat connect");
+        return 1;
+    }
+    if (gdn_priority(20))
+        return 1;
+    pthread_t hb;
+    if (gdn_thread(&hb, heartbeat, NULL, 20))
+        return 1;
+    int server = socket(AF_INET, SOCK_STREAM, 0), one = 1;
+    setsockopt(server, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
+    struct sockaddr_in addr = {
+        .sin_family = AF_INET, .sin_port = htons(7000), .sin_addr = {htonl(INADDR_ANY)}};
+    if (bind(server, (struct sockaddr *)&addr, sizeof addr) < 0 || listen(server, 4) < 0) {
+        perror("proxy listener");
+        return 1;
+    }
+    fprintf(stderr, "[gproxy] ready pid=%d listening=:7000\n", getpid());
+    while (running) {
+        int fd = accept(server, NULL, NULL);
+        if (fd < 0)
+            continue;
+        struct timeval timeout = {2, 0};
+        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof timeout);
+        char line[1024];
+        size_t used = 0;
+        int closed = 0;
+        while (running && !closed) {
+            char byte;
+            int n = recv(fd, &byte, 1, 0);
+            if (n <= 0)
+                break;
+            if (used + 1 >= sizeof line) {
+                closed = 1;
+                break;
+            }
+            line[used++] = byte;
+            if (byte != '\n')
+                continue;
+            line[used] = 0;
+            used = 0;
+            gdn_proposal_t p;
+            gdn_decision_t d = {0};
+            int rc = -1, err = 0;
+            char reply[256];
+            if (!parse(line, &p))
+                snprintf(reply, sizeof reply, "{\"error\":\"invalid JSON or schema\"}\n");
+            else {
+                rc = gdn_send(supervisor, &p, sizeof p, &d, sizeof d);
+                if (rc < 0)
+                    err = errno;
+                snprintf(
+                    reply, sizeof reply,
+                    "{\"seq\":%u,\"accepted\":%u,\"rule\":%u,\"rule_id\":%u,\"cmd_id\":%u,\"rc\":"
+                    "%d,\"errno\":%d}\n",
+                    p.seq, d.accepted, d.rule_id, d.rule_id, d.cmd_id, rc, err);
+            }
+            size_t sent = 0, len = strlen(reply);
+            while (sent < len) {
+                int n = send(fd, reply + sent, len - sent, 0);
+                if (n <= 0) {
+                    closed = 1;
+                    break;
+                }
+                sent += n;
+            }
+        }
+        close(fd);
+    }
     return 0;
 }
