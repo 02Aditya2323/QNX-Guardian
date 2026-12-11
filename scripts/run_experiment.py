@@ -18,7 +18,7 @@ import time
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from host.scenario import load
 from host.planner.l0_maneuvers import drive as drive_l0,telemetry
-from host.planner import llm_driver
+from host.planner import llm_driver, manual_driver
 from host.oracle.oracle import check
 
 def command(args,timeout=60,allow=False,log=None):
@@ -105,7 +105,7 @@ def _run(config, scenario_name, duration, build, fault, fault_at, recover, guest
     runid=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S_%fZ')+f'_{scenario_name}_{config}'
     out=ROOT/'results'/runid;out.mkdir(parents=True);(out/'logs').mkdir()
     manifest=dict(schema=2,run_id=runid,config=config,scenario=scenario_name,seed=scenario['seed'],requested_duration_s=duration,
-                  started_utc=datetime.now(timezone.utc).isoformat(),plant_hz=200,status='INCOMPLETE',planner='L0 scripted maneuvers' if scenario['planner'].get('mode')!='LLM' else 'Groq LLM ('+'/'.join(llm_driver.MODELS)+')',
+                  started_utc=datetime.now(timezone.utc).isoformat(),plant_hz=200,status='INCOMPLETE',planner={'LLM':'Groq LLM ('+'/'.join(llm_driver.MODELS)+')','MANUAL':'Human via console (ai_t channel)'}.get(scenario['planner'].get('mode'),'L0 scripted maneuvers'),
                   git_sha=command(['git','rev-parse','HEAD']).stdout.strip(),git_dirty=bool(command(['git','status','--porcelain']).stdout),
                   host=command(['sysctl','-n','hw.model']).stdout.strip(),qemu_args=command(['sh','-c','ps -ww -p "$(cat image/.qemu.pid)" -o command='],allow=True).stdout,
                   artifacts={},pids={})
@@ -173,7 +173,7 @@ def _run(config, scenario_name, duration, build, fault, fault_at, recover, guest
             fault_future = executor.submit(ssh,
                                            f'{remote_path} hang {manifest["pids"]["gproxy"]} {tick}',
                                            timeout=max(35, fault_at + 15), allow=True)
-        drive=llm_driver.drive if scenario['planner'].get('mode')=='LLM' else drive_l0
+        drive={'LLM':llm_driver.drive,'MANUAL':manual_driver.drive}.get(scenario['planner'].get('mode'),drive_l0)
         planner_future=executor.submit(drive,scenario,out/'planner.jsonl',duration)
         injected=False
         while True:
