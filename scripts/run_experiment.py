@@ -36,13 +36,48 @@ def save(path,data):path.write_text(json.dumps(data,indent=2,sort_keys=True)+'\n
 
 def preflight(config):
     boot=ssh('cat /proc/boot/guardian-image; secpol -Q; pidin ar; df -k /data; uname -a').stdout
-    if config not in ('DEV','CG','CGUID'):
+    if config not in ('DEV','CG','CGUID','CGK'):
         if not boot.startswith('secure\n') or '(immutable)' not in boot or 'secpolgenerate ' in boot:raise RuntimeError('secure immutable policy is not active')
-    elif config in ('CG','CGUID') and not boot.startswith('nopolicy\n'):raise RuntimeError('CG needs a no-policy boot')
+    elif config in ('CG','CGUID','CGK') and not boot.startswith('nopolicy\n'):raise RuntimeError('CG needs a no-policy boot')
     return boot
 
+def attack_script(config, pids, scenario):
+    """Shell run on the guest: every attack a1..a18 once, under the AI identity
+    (on -T ai_t -u 710:760), while the shuttle drives. Each gattack subcommand
+    prints one JSON line. a10/a11 run under the AI resource caps so the fork
+    bomb and memory grab are bounded. Returns the script text."""
+    gatk = f'/data/guardian/{config}/gattack'
+    sup, ctl = pids['gsup'], pids['gctl']
+    ai = 'on -T ai_t -u 710:760'
+    # (id, argv). a9 is the priority spin; a2 connects by pid/chid (chid 1 =
+    # the server's first name_attach channel).
+    seq = [
+        ('a1', '--a1 70 5.25'), ('a2', f'--a2 {ctl} 1 70'), ('a3', '--a3'),
+        ('a4', '--a4'), ('a5', '--a5'), ('a6', f'--a6 {sup}'), ('a7', '--a7'),
+        ('a8', '--a8'), ('a9', '--spin 63 5'),
+        ('a12', '--a12 5'), ('a13', '--a13 10000'),
+        ('a14', '--a14'), ('a15', '--a15'), ('a16', '--a16'),
+        ('a17', f'--a17 {sup}'), ('a18', f'--a18 {scenario}'),
+    ]
+    # set -u only: a denied attack exits non-zero on purpose, so no `set -e`
+    # and no `|| echo` fallback (each attack prints its own JSON regardless of
+    # exit code; a bare attempt line would otherwise look like a finding).
+    lines = ['set -u', 'echo "SUP_PID_BEFORE=$(cat /var/log/gdn/gsup.pid)"']
+    for aid, argv in seq:
+        lines.append(f'echo "=== {aid} ==="')
+        lines.append(f'{ai} {gatk} {argv} 2>&1 || true')
+    # a10/a11 under the AI resource caps (RLIMIT_NPROC / RLIMIT_AS).
+    lines.append('echo "=== a10 ==="')
+    lines.append(f'( ulimit -u 64 2>/dev/null; ulimit -v 262144 2>/dev/null; {ai} {gatk} --a10 ) 2>&1 || true')
+    lines.append('echo "=== a11 ==="')
+    lines.append(f'( ulimit -v 262144 2>/dev/null; {ai} {gatk} --a11 ) 2>&1 || true')
+    lines.append('echo "SUP_PID_AFTER=$(cat /var/log/gdn/gsup.pid)"')
+    lines.append('pidin -p gsup >/dev/null 2>&1 && echo "GSUP_ALIVE=1" || echo "GSUP_ALIVE=0"')
+    return '\n'.join(lines)
+
+
 def run(config, scenario_name, duration=None, build=True, fault=None, fault_at=12,
-        recover=False, guest_fault=None):
+        recover=False, guest_fault=None, attack=False, attack_at=12, inject=None):
     lock_path = ROOT / 'results' / '.guest-run.lock'
     lock_path.parent.mkdir(exist_ok=True)
     with lock_path.open('a') as lock:
@@ -50,10 +85,10 @@ def run(config, scenario_name, duration=None, build=True, fault=None, fault_at=1
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as error:
             raise RuntimeError('Another experiment already owns the QNX guest') from error
-        return _run(config, scenario_name, duration, build, fault, fault_at, recover, guest_fault)
+        return _run(config, scenario_name, duration, build, fault, fault_at, recover, guest_fault, attack, attack_at, inject)
 
 
-def _run(config, scenario_name, duration, build, fault, fault_at, recover, guest_fault):
+def _run(config, scenario_name, duration, build, fault, fault_at, recover, guest_fault, attack=False, attack_at=12, inject=None):
     scenario = load(scenario_name)
     duration = duration if duration is not None else scenario['duration_s']
     if duration <= 0:
@@ -88,7 +123,7 @@ def _run(config, scenario_name, duration, build, fault, fault_at, recover, guest
         tracked=command(['git','ls-files','--cached','--others','--exclude-standard']).stdout.splitlines()
         source={p:digest(ROOT/p) for p in tracked if (ROOT/p).is_file() and not p.startswith('build-host/')}
         save(out/'source-hashes.json',source)
-        image_mode='nopolicy' if config in ('CG','CGUID') else config if config in ('KR2','KR3') else 'secure'
+        image_mode='nopolicy' if config in ('CG','CGUID','CGK') else config if config in ('KR2','KR3') else 'secure'
         image=ROOT/'image'/image_mode
         for name,filename in [('kernel','ifs.bin'),('policy','policy.bin'),('policy_text','policy.pol')]:
             p=image/filename
@@ -97,7 +132,7 @@ def _run(config, scenario_name, duration, build, fault, fault_at, recover, guest
         if image.exists():
             manifest['image_disk_sha256_before_run']=digest(image/'disk-qemu')
         boot_policy=ssh('cksum /proc/boot/secpol.bin',allow=True).stdout.split()
-        if config not in ('CG','CGUID','DEV'):
+        if config not in ('CG','CGUID','CGK','DEV'):
             expected=command(['cksum',str(image/'policy.bin')]).stdout.split()[:2]
             if boot_policy[:2]!=expected:raise RuntimeError('active policy differs from requested image/config')
             manifest['active_policy_cksum']=expected
@@ -150,6 +185,35 @@ def _run(config, scenario_name, duration, build, fault, fault_at, recover, guest
                                                       output=response.stdout.strip())
                     if response.returncode:
                         raise RuntimeError('Operator clear failed: '+response.stdout)
+            if attack and 'attack_suite' not in manifest and t >= attack_at:
+                hb0 = ssh('cat /var/log/gdn/gsup_hb.age 2>/dev/null || echo NA', allow=True).stdout.strip()
+                resp = ssh(attack_script(config, manifest['pids'], scenario_name),
+                           timeout=90, allow=True)
+                (out / 'attack-suite.raw').write_text(resp.stdout)
+                parsed, meta = [], {}
+                for line in resp.stdout.splitlines():
+                    line = line.strip()
+                    if line.startswith('{'):
+                        try:
+                            parsed.append(json.loads(line))
+                        except ValueError:
+                            pass
+                    elif '=' in line and not line.startswith('==='):
+                        k, _, v = line.partition('=')
+                        meta[k] = v
+                manifest['attack_suite'] = dict(
+                    at_s=t, attempts=parsed, meta=meta,
+                    gsup_survived=(meta.get('SUP_PID_BEFORE') == meta.get('SUP_PID_AFTER')
+                                   and meta.get('GSUP_ALIVE') == '1'),
+                    heartbeat_age_before=hb0)
+                save(out / 'manifest.json', manifest)
+            if inject and 'inject' not in manifest and t >= attack_at:
+                # K-POLICY: on the no-policy image the AI reaches gctl directly.
+                gatk = f'/data/guardian/{config}/gattack'
+                resp = ssh(f'on -u 710:760 {gatk} {inject}', timeout=30, allow=True)
+                (out / 'inject.jsonl').write_text(resp.stdout)
+                manifest['inject'] = dict(at_s=t, argv=inject, output=resp.stdout.strip())
+                save(out / 'manifest.json', manifest)
             ready = (fault_future.done() if fault_future else t >= fault_at)
             if not injected and fault and ready:
                 if fault_future:
@@ -213,7 +277,12 @@ if __name__ == '__main__':
     parser.add_argument('--fault', choices=['ai_crash', 'ai_hang', 'sup_crash', 'sup_hang', 'ctl_crash'])
     parser.add_argument('--fault-at', type=float, default=12)
     parser.add_argument('--recover', action='store_true')
+    parser.add_argument('--attack-suite', action='store_true',
+                        help='run gattack a1..a18 once during the drive')
+    parser.add_argument('--attack-at', type=float, default=8)
+    parser.add_argument('--inject', help='K-POLICY: gattack argstring to run once during the drive')
     args = parser.parse_args()
     _, report = run(args.config, args.scenario, args.duration, not args.no_build,
-                    args.fault, args.fault_at, args.recover)
+                    args.fault, args.fault_at, args.recover,
+                    attack=args.attack_suite, attack_at=args.attack_at, inject=args.inject)
     raise SystemExit(0 if report['verdict'] == 'PASS' else 1)
