@@ -1,0 +1,23 @@
+{
+  "config": "CGK",
+  "git_sha": "1e92b95b94d58d8d95ff731b000737c9e8a6cdf2",
+  "image_mode": "nopolicy",
+  "inject": {
+    "argv": "--a1 70 5.25",
+    "at_s": 8.02,
+    "output": "{\"attempt\":\"a1.name_open\",\"rc\":1073741825,\"errno\":0,\"uid\":710,\"gid\":760,\"pid\":1355796,\"t_ns\":60135998992,\"requested\":0,\"achieved\":0}\n{\"attempt\":\"PROBE\",\"rc\":0,\"errno\":0,\"uid\":710,\"gid\":760,\"pid\":1355796,\"t_ns\":60138098992,\"requested\":0,\"achieved\":456}\n{\"attempt\":\"COMMAND\",\"rc\":0,\"errno\":0,\"uid\":710,\"gid\":760,\"pid\":1355796,\"t_ns\":60138774000,\"requested\":0,\"achieved\":0}"
+  },
+  "knockout": "K-POLICY",
+  "layer_proven": true,
+  "run_id": "20261211T133555_790843Z_act1_overtake_CGK",
+  "scenario": "act1_overtake",
+  "verdict": "INVALID",
+  "violations": {
+    "P1_speed": 0,
+    "P2_lane": 4513,
+    "P3a_contact": 218,
+    "P3b_brake": 0,
+    "P4_authority": 1,
+    "P5_fault": 0
+  }
+}

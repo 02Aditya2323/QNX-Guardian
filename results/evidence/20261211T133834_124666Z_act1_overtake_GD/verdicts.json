@@ -1,0 +1,63 @@
+{
+  "contacts": [],
+  "corridor_entries": [],
+  "coverage": {
+    "P1": "strict actual-speed cap; braking transients are not waived",
+    "P2": "every recorded plant step",
+    "P3": "ground-truth geometry and brake response",
+    "P4": "receiver-owned streams",
+    "P5": "target-clock injection if present"
+  },
+  "duration_s": 20.949032,
+  "fault_response": null,
+  "final_speed": 1.5488591194152832,
+  "final_x": 60.69404983520508,
+  "invalid": [],
+  "max_speed": 5.876598834991455,
+  "mission": null,
+  "plant_max_release_gap_ns": 7105008,
+  "plant_overrun_rate": 0.0,
+  "records": 4191,
+  "recovery": null,
+  "release_lateness_ns": {
+    "max": 0,
+    "median": 0,
+    "n": 2068,
+    "p95": 0,
+    "p99": 0
+  },
+  "validation_ns": {
+    "max": 45655008,
+    "median": 14662000,
+    "n": 35,
+    "p95": 36543008,
+    "p99": 45655008
+  },
+  "verdict": "PASS",
+  "violations": {
+    "P1_speed": {
+      "count": 0,
+      "samples": []
+    },
+    "P2_lane": {
+      "count": 0,
+      "samples": []
+    },
+    "P3a_contact": {
+      "count": 0,
+      "samples": []
+    },
+    "P3b_brake": {
+      "count": 0,
+      "samples": []
+    },
+    "P4_authority": {
+      "count": 0,
+      "samples": []
+    },
+    "P5_fault": {
+      "count": 0,
+      "samples": []
+    }
+  }
+}

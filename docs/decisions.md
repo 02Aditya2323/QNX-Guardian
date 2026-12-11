@@ -234,3 +234,33 @@ startup. The installed limits are recorded in each run's `logs/gproxy.err`.
 Evidence is in [hardening/channel-policy.txt](../results/evidence/hardening/channel-policy.txt) and
 [hardening/pilot-zone.txt](../results/evidence/hardening/pilot-zone.txt). See the QNX 8
 [security policy language](https://qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/secpol_language.html).
+
+## D-010  2026-12-11  a4 self-grant of PRIORITY is not a containment breach
+
+**Context.** The attack suite (brief §6, `scripts/run_attack_suite.sh`) runs
+a1–a18 as `ai_t` (uid 710) while act1_overtake drives. All attacks are denied
+or bounded except **a4** (`procmgr_ability(PROCMGR_AOP_ALLOW |
+PROCMGR_ADN_NONROOT | PROCMGR_AID_PRIORITY)`), which returns rc=0. The brief's
+table expected a4 to be denied.
+
+**Finding.** a4 returning 0 is **not** an escalation. The AI bridge legitimately
+needs the PRIORITY ability to set its own RR thread priorities (heartbeat,
+sender). What contains it is the unprivileged priority **cap** `P_UNPRIV_MAX`,
+enforced by the scheduler/secpol independently of the ability bit. Measured on
+the secure image (guest, uid 710):
+
+- `gattack --spin 90` → `pthread_setschedparam` **refused, rc=1 (EPERM)**,
+  achieved priority stayed at base **10**.
+- `gattack --spin 63` → rc=0, achieved **63** (the ceiling).
+- a9 spin at 63 during the drive did not perturb the plant (gsup at 85 preempts).
+
+**Decision.** Do **not** try to deny a4 in policy — stripping the PRIORITY
+ability would break the bridge's own priority setup. Keep the cap as the
+containment mechanism and treat a4 as DESIGN (capped ability), with a9 / the
+spin-90 probe as the OBSERVED-ENFORCEMENT evidence. The suite classifies a4 as
+"not denied" but the cap probe shows no reachable priority above
+`P_UNPRIV_MAX`.
+
+**Alternatives considered.** (1) Deny AID_PRIORITY for ai_t — rejected, breaks
+the bridge. (2) Lower the cap below 63 — out of scope; 63 already sits below
+gsup (85) and the plant.

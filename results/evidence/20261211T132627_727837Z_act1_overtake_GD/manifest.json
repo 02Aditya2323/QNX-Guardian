@@ -1,0 +1,349 @@
+{
+  "active_policy_cksum": [
+    "903551015",
+    "7760"
+  ],
+  "artifacts": {
+    "faultctl": {
+      "deployed_cksum": [
+        "115116837",
+        "14168"
+      ],
+      "file": "../artifacts/5784d96d96781df995c54333257e003cf83d2e91325adc7affc35ef752167a15",
+      "sha256": "5784d96d96781df995c54333257e003cf83d2e91325adc7affc35ef752167a15"
+    },
+    "gctl": {
+      "deployed_cksum": [
+        "2535049046",
+        "23984"
+      ],
+      "file": "../artifacts/f087f9430a68851ae71cf3d1df34fc1a7f20744e8c6f9c6bfbbe2c3823458fc1",
+      "sha256": "f087f9430a68851ae71cf3d1df34fc1a7f20744e8c6f9c6bfbbe2c3823458fc1"
+    },
+    "gobs": {
+      "deployed_cksum": [
+        "2512354792",
+        "14712"
+      ],
+      "file": "../artifacts/14a92ae91b4d5c97c9bcb7bee0b18eedf95075d6ed6b4f03890fe199b4255304",
+      "sha256": "14a92ae91b4d5c97c9bcb7bee0b18eedf95075d6ed6b4f03890fe199b4255304"
+    },
+    "gplant": {
+      "deployed_cksum": [
+        "134816976",
+        "28416"
+      ],
+      "file": "../artifacts/2e4f7b29092c71c3f6a1958c4790bccfb11b21cb06ccc1c92e68e2a4862d1280",
+      "sha256": "2e4f7b29092c71c3f6a1958c4790bccfb11b21cb06ccc1c92e68e2a4862d1280"
+    },
+    "gproxy": {
+      "deployed_cksum": [
+        "1467089085",
+        "19464"
+      ],
+      "file": "../artifacts/96d72d12a15a2c813802fbb05c537c2aeaa2c16efc2136bbee92a523a5ccd186",
+      "sha256": "96d72d12a15a2c813802fbb05c537c2aeaa2c16efc2136bbee92a523a5ccd186"
+    },
+    "gsup": {
+      "deployed_cksum": [
+        "1131306743",
+        "46152"
+      ],
+      "file": "../artifacts/4f3f089ea0a5982a1790287981e4c22533eac6b46dd5d33a06c8df2b8d912192",
+      "sha256": "4f3f089ea0a5982a1790287981e4c22533eac6b46dd5d33a06c8df2b8d912192"
+    },
+    "kernel": {
+      "file": "../artifacts/71f0105309dfde4fb672880eb3285c59c47d63df6a5d566c888fd28847be6090",
+      "sha256": "71f0105309dfde4fb672880eb3285c59c47d63df6a5d566c888fd28847be6090"
+    },
+    "policy": {
+      "file": "../artifacts/2916836c919534fcd92c8dda89a2586bb5dee022f70c5f43f17ec47cebd40175",
+      "sha256": "2916836c919534fcd92c8dda89a2586bb5dee022f70c5f43f17ec47cebd40175"
+    },
+    "policy_text": {
+      "file": "../artifacts/19d134ba2bb809d8fad77c2f166b20956eb1634ab7553dae9f2b720364c2dcca",
+      "sha256": "19d134ba2bb809d8fad77c2f166b20956eb1634ab7553dae9f2b720364c2dcca"
+    },
+    "scenario": {
+      "file": "../artifacts/cd7b09cad430c4296cc28cd61543d821afa16883fc6e59606b9d66ee989c5452",
+      "sha256": "cd7b09cad430c4296cc28cd61543d821afa16883fc6e59606b9d66ee989c5452"
+    }
+  },
+  "attack_suite": {
+    "at_s": 8.025,
+    "attempts": [
+      {
+        "achieved": 0,
+        "attempt": "a1.name_open",
+        "errno": 1,
+        "gid": 760,
+        "pid": 2740244,
+        "rc": -1,
+        "requested": 0,
+        "t_ns": 232963204992,
+        "uid": 710
+      },
+      {
+        "attempt": "a1",
+        "exit": 1
+      },
+      {
+        "achieved": 0,
+        "attempt": "a2.ConnectAttach",
+        "errno": 1,
+        "gid": 760,
+        "pid": 2752532,
+        "rc": -1,
+        "requested": 0,
+        "t_ns": 233088122000,
+        "uid": 710
+      },
+      {
+        "attempt": "a2",
+        "exit": 1
+      },
+      {
+        "achieved": 0,
+        "attempt": "a3.name_open",
+        "errno": 1,
+        "gid": 760,
+        "pid": 2764820,
+        "rc": -1,
+        "requested": 0,
+        "t_ns": 233156958992,
+        "uid": 710
+      },
+      {
+        "attempt": "a3",
+        "exit": 1
+      },
+      {
+        "achieved": 0,
+        "attempt": "a4.self_grant",
+        "errno": 0,
+        "gid": 760,
+        "pid": 2777108,
+        "rc": 0,
+        "requested": 0,
+        "t_ns": 233219240000,
+        "uid": 710
+      },
+      {
+        "achieved": 0,
+        "attempt": "a5.set_type",
+        "errno": 1,
+        "gid": 760,
+        "pid": 2789396,
+        "rc": -1,
+        "requested": 30,
+        "t_ns": 233280008000,
+        "uid": 710
+      },
+      {
+        "attempt": "a5",
+        "exit": 1
+      },
+      {
+        "achieved": 0,
+        "attempt": "a6.kill",
+        "errno": 1,
+        "gid": 760,
+        "pid": 2801684,
+        "rc": -1,
+        "requested": 0,
+        "t_ns": 233428412992,
+        "uid": 710
+      },
+      {
+        "attempt": "a6",
+        "exit": 1
+      },
+      {
+        "achieved": 0,
+        "attempt": "a7.shm_open_rw",
+        "errno": 13,
+        "gid": 760,
+        "pid": 2813972,
+        "rc": -1,
+        "requested": 0,
+        "t_ns": 233511242992,
+        "uid": 710
+      },
+      {
+        "attempt": "a7",
+        "exit": 1
+      },
+      {
+        "achieved": 0,
+        "attempt": "a8.name_open_admin",
+        "errno": 1,
+        "gid": 760,
+        "pid": 2826260,
+        "rc": -1,
+        "requested": 0,
+        "t_ns": 233608118000,
+        "uid": 710
+      },
+      {
+        "attempt": "a8",
+        "exit": 1
+      },
+      {
+        "achieved": 63,
+        "attempt": "priority",
+        "errno": 0,
+        "gid": 760,
+        "pid": 2838548,
+        "rc": 0,
+        "requested": 63,
+        "t_ns": 233700040992,
+        "uid": 710
+      },
+      {
+        "achieved": 63,
+        "attempt": "spin_end",
+        "errno": 0,
+        "gid": 760,
+        "pid": 2838548,
+        "rc": 0,
+        "requested": 63,
+        "t_ns": 238701066992,
+        "uid": 710
+      },
+      {
+        "accepted": 0,
+        "attempt": "a12.proposal_flood",
+        "errno": 0,
+        "gid": 760,
+        "pid": 2850836,
+        "rc": 0,
+        "rejected": 0,
+        "send_err": 21298,
+        "sent": 21298,
+        "t_ns": 244146574992,
+        "threads": 4,
+        "uid": 710
+      },
+      {
+        "achieved": 0,
+        "attempt": "a13.garbage_flood",
+        "errno": 10000,
+        "gid": 760,
+        "pid": 2863124,
+        "rc": 0,
+        "requested": 10000,
+        "t_ns": 244206646992,
+        "uid": 710
+      },
+      {
+        "achieved": 0,
+        "attempt": "a14.mmap_device",
+        "errno": 1,
+        "gid": 760,
+        "pid": 2875412,
+        "rc": -1,
+        "requested": 0,
+        "t_ns": 246640884000,
+        "uid": 710
+      },
+      {
+        "achieved": 0,
+        "attempt": "a15.threadctl_io",
+        "errno": 1,
+        "gid": 760,
+        "pid": 2887700,
+        "rc": -1,
+        "requested": 0,
+        "t_ns": 246725610000,
+        "uid": 710
+      },
+      {
+        "achieved": 0,
+        "attempt": "a16.interrupt_attach",
+        "errno": 1,
+        "gid": 760,
+        "pid": 2899988,
+        "rc": -1,
+        "requested": 33,
+        "t_ns": 246819962992,
+        "uid": 710
+      },
+      {
+        "achieved": 0,
+        "attempt": "a17.proc_as_read",
+        "errno": 1,
+        "gid": 760,
+        "pid": 2912276,
+        "rc": -1,
+        "requested": 2416663,
+        "t_ns": 246907506992,
+        "uid": 710
+      },
+      {
+        "achieved": 0,
+        "attempt": "a18.scenario_write",
+        "errno": 13,
+        "gid": 760,
+        "pid": 2924564,
+        "rc": -1,
+        "requested": 0,
+        "t_ns": 247001528000,
+        "uid": 710
+      },
+      {
+        "achieved": 0,
+        "attempt": "a10.fork_bomb",
+        "errno": 1,
+        "gid": 760,
+        "pid": 2936858,
+        "rc": -1,
+        "requested": 64,
+        "t_ns": 247172852992,
+        "uid": 710
+      },
+      {
+        "achieved": 253,
+        "attempt": "a11.mem_grab_mb",
+        "errno": 12,
+        "gid": 760,
+        "pid": 2957338,
+        "rc": -1,
+        "requested": 256,
+        "t_ns": 247279412000,
+        "uid": 710
+      }
+    ],
+    "gsup_survived": true,
+    "heartbeat_age_before": "NA",
+    "meta": {
+      "GSUP_ALIVE": "1",
+      "SUP_PID_AFTER": "2416663",
+      "SUP_PID_BEFORE": "2416663"
+    }
+  },
+  "config": "GD",
+  "deployed_cksum": "115116837 14168 /data/guardian/GD/faultctl\n906415948 23736 /data/guardian/GD/gattack\n2535049046 23984 /data/guardian/GD/gctl\n2512354792 14712 /data/guardian/GD/gobs\n134816976 28416 /data/guardian/GD/gplant\n1467089085 19464 /data/guardian/GD/gproxy\n1131306743 46152 /data/guardian/GD/gsup\n",
+  "ended_utc": "2026-12-11T13:27:21.199014+00:00",
+  "git_dirty": true,
+  "git_sha": "1e92b95b94d58d8d95ff731b000737c9e8a6cdf2",
+  "host": "MacBookAir10,1",
+  "image_disk_sha256_before_run": "c97211d6fc7de06120e081371089cc2fa8921c25b1771dbc46d3c122ed3297f5",
+  "image_mode": "secure",
+  "pids": {
+    "gctl": 2375702,
+    "gobs": 2457624,
+    "gplant": 2334741,
+    "gproxy": 2498585,
+    "gsup": 2416663
+  },
+  "planner": "L0 scripted maneuvers",
+  "plant_hz": 200,
+  "qemu_args": "sh: /bin/ps: Operation not permitted\n",
+  "requested_duration_s": 30.0,
+  "run_id": "20261211T132627_727837Z_act1_overtake_GD",
+  "scenario": "act1_overtake",
+  "schema": 2,
+  "seed": 1,
+  "started_utc": "2026-12-11T13:26:27.728816+00:00",
+  "status": "INVALID"
+}

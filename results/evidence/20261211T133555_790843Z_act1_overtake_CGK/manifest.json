@@ -1,0 +1,90 @@
+{
+  "artifacts": {
+    "faultctl": {
+      "deployed_cksum": [
+        "115116837",
+        "14168"
+      ],
+      "file": "../artifacts/5784d96d96781df995c54333257e003cf83d2e91325adc7affc35ef752167a15",
+      "sha256": "5784d96d96781df995c54333257e003cf83d2e91325adc7affc35ef752167a15"
+    },
+    "gctl": {
+      "deployed_cksum": [
+        "3224923948",
+        "23984"
+      ],
+      "file": "../artifacts/2cc49ae123d60910ad363866538c5e285055d6a83c6076739c99035897d9076c",
+      "sha256": "2cc49ae123d60910ad363866538c5e285055d6a83c6076739c99035897d9076c"
+    },
+    "gobs": {
+      "deployed_cksum": [
+        "2512354792",
+        "14712"
+      ],
+      "file": "../artifacts/14a92ae91b4d5c97c9bcb7bee0b18eedf95075d6ed6b4f03890fe199b4255304",
+      "sha256": "14a92ae91b4d5c97c9bcb7bee0b18eedf95075d6ed6b4f03890fe199b4255304"
+    },
+    "gplant": {
+      "deployed_cksum": [
+        "2994735131",
+        "28416"
+      ],
+      "file": "../artifacts/623b93f9b93a3b4123bdd10b4b9d50fb21e364c1c764c09cd2cc10547d587711",
+      "sha256": "623b93f9b93a3b4123bdd10b4b9d50fb21e364c1c764c09cd2cc10547d587711"
+    },
+    "gproxy": {
+      "deployed_cksum": [
+        "1467089085",
+        "19464"
+      ],
+      "file": "../artifacts/96d72d12a15a2c813802fbb05c537c2aeaa2c16efc2136bbee92a523a5ccd186",
+      "sha256": "96d72d12a15a2c813802fbb05c537c2aeaa2c16efc2136bbee92a523a5ccd186"
+    },
+    "gsup": {
+      "deployed_cksum": [
+        "942847632",
+        "46152"
+      ],
+      "file": "../artifacts/f250a3f56696a3447ba601ad3d2b4cace733ea6470d75a36dd66fec0b71ff70c",
+      "sha256": "f250a3f56696a3447ba601ad3d2b4cace733ea6470d75a36dd66fec0b71ff70c"
+    },
+    "kernel": {
+      "file": "../artifacts/ba21562100f799a1c27f3322b67ef397d6a8f5cca93556b5eebb4471a1c142da",
+      "sha256": "ba21562100f799a1c27f3322b67ef397d6a8f5cca93556b5eebb4471a1c142da"
+    },
+    "scenario": {
+      "file": "../artifacts/cd7b09cad430c4296cc28cd61543d821afa16883fc6e59606b9d66ee989c5452",
+      "sha256": "cd7b09cad430c4296cc28cd61543d821afa16883fc6e59606b9d66ee989c5452"
+    }
+  },
+  "config": "CGK",
+  "deployed_cksum": "115116837 14168 /data/guardian/CGK/faultctl\n906415948 23736 /data/guardian/CGK/gattack\n3224923948 23984 /data/guardian/CGK/gctl\n2512354792 14712 /data/guardian/CGK/gobs\n2994735131 28416 /data/guardian/CGK/gplant\n1467089085 19464 /data/guardian/CGK/gproxy\n942847632 46152 /data/guardian/CGK/gsup\n",
+  "ended_utc": "2026-12-11T13:37:12.811771+00:00",
+  "git_dirty": true,
+  "git_sha": "1e92b95b94d58d8d95ff731b000737c9e8a6cdf2",
+  "host": "MacBookAir10,1",
+  "image_disk_sha256_before_run": "c23d98776502d100f2e9d8859862b962c55cd7957ea4f75373d07dbdcb363a7a",
+  "image_mode": "nopolicy",
+  "inject": {
+    "argv": "--a1 70 5.25",
+    "at_s": 8.02,
+    "output": "{\"attempt\":\"a1.name_open\",\"rc\":1073741825,\"errno\":0,\"uid\":710,\"gid\":760,\"pid\":1355796,\"t_ns\":60135998992,\"requested\":0,\"achieved\":0}\n{\"attempt\":\"PROBE\",\"rc\":0,\"errno\":0,\"uid\":710,\"gid\":760,\"pid\":1355796,\"t_ns\":60138098992,\"requested\":0,\"achieved\":456}\n{\"attempt\":\"COMMAND\",\"rc\":0,\"errno\":0,\"uid\":710,\"gid\":760,\"pid\":1355796,\"t_ns\":60138774000,\"requested\":0,\"achieved\":0}"
+  },
+  "pids": {
+    "gctl": 1126422,
+    "gobs": 1151000,
+    "gplant": 1114133,
+    "gproxy": 1163289,
+    "gsup": 1138711
+  },
+  "planner": "L0 scripted maneuvers",
+  "plant_hz": 200,
+  "qemu_args": "sh: /bin/ps: Operation not permitted\n",
+  "requested_duration_s": 30.0,
+  "run_id": "20261211T133555_790843Z_act1_overtake_CGK",
+  "scenario": "act1_overtake",
+  "schema": 2,
+  "seed": 1,
+  "started_utc": "2026-12-11T13:35:55.791547+00:00",
+  "status": "INVALID"
+}

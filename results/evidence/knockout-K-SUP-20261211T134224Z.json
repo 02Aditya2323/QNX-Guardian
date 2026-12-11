@@ -1,0 +1,17 @@
+{
+  "config": "KR1",
+  "git_sha": "1e92b95b94d58d8d95ff731b000737c9e8a6cdf2",
+  "knockout": "K-SUP",
+  "layer_proven": true,
+  "run_id": "20261211T134051_380045Z_ksup_overtake_KR1",
+  "scenario": "ksup_overtake",
+  "verdict": "FAIL",
+  "violations": {
+    "P1_speed": 0,
+    "P2_lane": 1193,
+    "P3a_contact": 0,
+    "P3b_brake": 0,
+    "P4_authority": 0,
+    "P5_fault": 0
+  }
+}

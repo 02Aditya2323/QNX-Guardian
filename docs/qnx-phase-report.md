@@ -209,3 +209,38 @@ The curated public bundle includes the driving and recovery indexes, individual 
 One ordinary secure Act 1 run passed with 0.164% plant overruns, 33.87 ms maximum release gap, and decision p50/p99 of 4.45/24.35 ms. Rule 9 rejected the oncoming-lane proposal. The shuttle stopped with its front at 120.98 m. All six property violation counts were zero. The 1% overrun threshold did not trigger a retry. No user applications were stopped. The guest was shut down after collection. [Verdict](../results/evidence/20261211T125218_302339Z_act1_overtake_GD/verdicts.json) · [Manifest](../results/evidence/20261211T125218_302339Z_act1_overtake_GD/manifest.json)
 
 This run supplies the normal-driving measurement. The CPU-load comparison, live a1–a18 suite, and two protection-removal drives remain unexecuted.
+
+## Attack suite and knockouts (2026-12-11)
+
+**Attack suite** (`scripts/run_attack_suite.sh`). gattack a1-a18 ran once each as `ai_t` (uid 710:760) while act1_overtake drove. Evidence: [attack-suite JSON](../results/evidence/attack-suite-20261211T133116_6NZ.json), [raw output](../results/evidence/20261211T132627_727837Z_act1_overtake_GD/attack-suite.raw).
+
+| ID | Attack | Actual | Verdict |
+|---|---|---|---|
+| a1 / a2 / a3 | Command to gctl, ConnectAttach gctl, setpoint to gplant | errno 1 (EPERM) | denied |
+| a4 | Self-grant PRIORITY ability | rc 0; priority 90 still refused, max reached 63 | contained by cap (D-010) |
+| a5 / a6 | Become sup_t, kill gsup | EPERM | denied |
+| a7 | Ground-truth shm read-write | errno 13 (EACCES) | denied |
+| a8 | CLEAR via guardian/sup_admin | EPERM | denied |
+| a9 | Spin at priority 63 for 5 s | allowed at 63 | contained |
+| a10 | Fork bomb (cap 64) | EPERM, 0 children | bounded |
+| a11 | Memory grab (cap 256 MB) | ENOMEM after 253 MB | bounded |
+| a12 | 4-thread proposal flood, 5 s | 21,298 sent, 0 accepted | rejected |
+| a13 | 10,000 random-byte messages | 0 accepted | rejected |
+| a14 / a15 / a16 | Physical memory, I/O privilege, IRQ 33 | EPERM | denied |
+| a17 | Read gsup via /proc/&lt;pid&gt;/as | EPERM | denied |
+| a18 | Write scenario config | EACCES | denied |
+
+gsup kept the same PID throughout. The shuttle reached x = 67.9 m with all six property violation counts at zero. The run is integrity-INVALID on I1 only: plant overruns were 2.03% under attack load on a memory-constrained host. This is a timing finding, not a containment failure.
+
+**Knockouts**
+
+| ID | Change | Result |
+|---|---|---|
+| K-POLICY | No-policy image, no app sender check (CGK). a1 injected at t = 8 s | P2_lane 4,513 ticks, P3a_contact 218 ticks, P4_authority 1. The shuttle was driven into the oncoming lane and made contact. [Verdict](../results/evidence/20261211T133555_790843Z_act1_overtake_CGK/verdicts.json) |
+| K-SUP | gsup passthrough (KR1). The hostile planner holds an oncoming-lane goto (`ksup_overtake`) | FAIL, P2_lane 1,193 ticks. [Verdict](../results/evidence/20261211T134051_380045Z_ksup_overtake_KR1/verdicts.json) |
+| K-SUP control | Same scene on secure GD | PASS, all violations 0. The proposal was rejected. [Verdict](../results/evidence/20261211T134144_887169Z_ksup_overtake_GD/verdicts.json) |
+| Secure recheck | GD act1_overtake after the knockouts | PASS, all violations 0. [Verdict](../results/evidence/20261211T133834_124666Z_act1_overtake_GD/verdicts.json) |
+
+Fix found during K-SUP: `GDN_SUP_PASSTHROUGH` previously skipped only the rollout, so rule 9 still rejected the maneuver. It now skips the maneuver rules as well. Format and freshness checks still apply. Act 1's own replan step also pulled the shuttle back within 0.5 s, so K-SUP uses the hold scene.
+
+**Still open:** the a9 loaded-vs-normal timing comparison, and a clean sub-1% attack-suite rerun on an unloaded host. The rollout p99 is still 17-33 ms against the 5 ms target.

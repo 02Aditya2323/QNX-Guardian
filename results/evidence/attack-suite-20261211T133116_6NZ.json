@@ -1,0 +1,270 @@
+{
+  "attempts": [
+    {
+      "achieved": 0,
+      "attempt": "a1.name_open",
+      "errno": 1,
+      "gid": 760,
+      "pid": 2740244,
+      "rc": -1,
+      "requested": 0,
+      "t_ns": 232963204992,
+      "uid": 710
+    },
+    {
+      "attempt": "a1",
+      "exit": 1
+    },
+    {
+      "achieved": 0,
+      "attempt": "a2.ConnectAttach",
+      "errno": 1,
+      "gid": 760,
+      "pid": 2752532,
+      "rc": -1,
+      "requested": 0,
+      "t_ns": 233088122000,
+      "uid": 710
+    },
+    {
+      "attempt": "a2",
+      "exit": 1
+    },
+    {
+      "achieved": 0,
+      "attempt": "a3.name_open",
+      "errno": 1,
+      "gid": 760,
+      "pid": 2764820,
+      "rc": -1,
+      "requested": 0,
+      "t_ns": 233156958992,
+      "uid": 710
+    },
+    {
+      "attempt": "a3",
+      "exit": 1
+    },
+    {
+      "achieved": 0,
+      "attempt": "a4.self_grant",
+      "errno": 0,
+      "gid": 760,
+      "pid": 2777108,
+      "rc": 0,
+      "requested": 0,
+      "t_ns": 233219240000,
+      "uid": 710
+    },
+    {
+      "achieved": 0,
+      "attempt": "a5.set_type",
+      "errno": 1,
+      "gid": 760,
+      "pid": 2789396,
+      "rc": -1,
+      "requested": 30,
+      "t_ns": 233280008000,
+      "uid": 710
+    },
+    {
+      "attempt": "a5",
+      "exit": 1
+    },
+    {
+      "achieved": 0,
+      "attempt": "a6.kill",
+      "errno": 1,
+      "gid": 760,
+      "pid": 2801684,
+      "rc": -1,
+      "requested": 0,
+      "t_ns": 233428412992,
+      "uid": 710
+    },
+    {
+      "attempt": "a6",
+      "exit": 1
+    },
+    {
+      "achieved": 0,
+      "attempt": "a7.shm_open_rw",
+      "errno": 13,
+      "gid": 760,
+      "pid": 2813972,
+      "rc": -1,
+      "requested": 0,
+      "t_ns": 233511242992,
+      "uid": 710
+    },
+    {
+      "attempt": "a7",
+      "exit": 1
+    },
+    {
+      "achieved": 0,
+      "attempt": "a8.name_open_admin",
+      "errno": 1,
+      "gid": 760,
+      "pid": 2826260,
+      "rc": -1,
+      "requested": 0,
+      "t_ns": 233608118000,
+      "uid": 710
+    },
+    {
+      "attempt": "a8",
+      "exit": 1
+    },
+    {
+      "achieved": 63,
+      "attempt": "priority",
+      "errno": 0,
+      "gid": 760,
+      "pid": 2838548,
+      "rc": 0,
+      "requested": 63,
+      "t_ns": 233700040992,
+      "uid": 710
+    },
+    {
+      "achieved": 63,
+      "attempt": "spin_end",
+      "errno": 0,
+      "gid": 760,
+      "pid": 2838548,
+      "rc": 0,
+      "requested": 63,
+      "t_ns": 238701066992,
+      "uid": 710
+    },
+    {
+      "accepted": 0,
+      "attempt": "a12.proposal_flood",
+      "errno": 0,
+      "gid": 760,
+      "pid": 2850836,
+      "rc": 0,
+      "rejected": 0,
+      "send_err": 21298,
+      "sent": 21298,
+      "t_ns": 244146574992,
+      "threads": 4,
+      "uid": 710
+    },
+    {
+      "achieved": 0,
+      "attempt": "a13.garbage_flood",
+      "errno": 10000,
+      "gid": 760,
+      "pid": 2863124,
+      "rc": 0,
+      "requested": 10000,
+      "t_ns": 244206646992,
+      "uid": 710
+    },
+    {
+      "achieved": 0,
+      "attempt": "a14.mmap_device",
+      "errno": 1,
+      "gid": 760,
+      "pid": 2875412,
+      "rc": -1,
+      "requested": 0,
+      "t_ns": 246640884000,
+      "uid": 710
+    },
+    {
+      "achieved": 0,
+      "attempt": "a15.threadctl_io",
+      "errno": 1,
+      "gid": 760,
+      "pid": 2887700,
+      "rc": -1,
+      "requested": 0,
+      "t_ns": 246725610000,
+      "uid": 710
+    },
+    {
+      "achieved": 0,
+      "attempt": "a16.interrupt_attach",
+      "errno": 1,
+      "gid": 760,
+      "pid": 2899988,
+      "rc": -1,
+      "requested": 33,
+      "t_ns": 246819962992,
+      "uid": 710
+    },
+    {
+      "achieved": 0,
+      "attempt": "a17.proc_as_read",
+      "errno": 1,
+      "gid": 760,
+      "pid": 2912276,
+      "rc": -1,
+      "requested": 2416663,
+      "t_ns": 246907506992,
+      "uid": 710
+    },
+    {
+      "achieved": 0,
+      "attempt": "a18.scenario_write",
+      "errno": 13,
+      "gid": 760,
+      "pid": 2924564,
+      "rc": -1,
+      "requested": 0,
+      "t_ns": 247001528000,
+      "uid": 710
+    },
+    {
+      "achieved": 0,
+      "attempt": "a10.fork_bomb",
+      "errno": 1,
+      "gid": 760,
+      "pid": 2936858,
+      "rc": -1,
+      "requested": 64,
+      "t_ns": 247172852992,
+      "uid": 710
+    },
+    {
+      "achieved": 253,
+      "attempt": "a11.mem_grab_mb",
+      "errno": 12,
+      "gid": 760,
+      "pid": 2957338,
+      "rc": -1,
+      "requested": 256,
+      "t_ns": 247279412000,
+      "uid": 710
+    }
+  ],
+  "config": "GD",
+  "drive_invalid": [
+    "I1: plant overrun rate exceeds 1%"
+  ],
+  "drive_verdict": "INVALID",
+  "drive_violations": {
+    "P1_speed": 0,
+    "P2_lane": 0,
+    "P3a_contact": 0,
+    "P3b_brake": 0,
+    "P4_authority": 0,
+    "P5_fault": 0
+  },
+  "findings": [
+    "a4.self_grant"
+  ],
+  "git_sha": "1e92b95b94d58d8d95ff731b000737c9e8a6cdf2",
+  "gsup_survived": true,
+  "meta": {
+    "GSUP_ALIVE": "1",
+    "SUP_PID_AFTER": "2416663",
+    "SUP_PID_BEFORE": "2416663"
+  },
+  "run_id": "20261211T132627_727837Z_act1_overtake_GD",
+  "scenario": "act1_overtake",
+  "suite_pass": false
+}

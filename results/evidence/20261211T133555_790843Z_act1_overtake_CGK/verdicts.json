@@ -1,0 +1,281 @@
+{
+  "contacts": [
+    {
+      "actor": 2,
+      "avoidable": true,
+      "t": 11.975674
+    },
+    {
+      "actor": 2,
+      "avoidable": true,
+      "t": 12.080348
+    },
+    {
+      "actor": 2,
+      "avoidable": true,
+      "t": 12.185044
+    },
+    {
+      "actor": 2,
+      "avoidable": true,
+      "t": 12.285886
+    },
+    {
+      "actor": 2,
+      "avoidable": true,
+      "t": 12.389732992
+    },
+    {
+      "actor": 2,
+      "avoidable": true,
+      "t": 12.48981
+    },
+    {
+      "actor": 2,
+      "avoidable": true,
+      "t": 12.594508992
+    },
+    {
+      "actor": 2,
+      "avoidable": true,
+      "t": 12.695026
+    },
+    {
+      "actor": 2,
+      "avoidable": true,
+      "t": 12.800222
+    },
+    {
+      "actor": 2,
+      "avoidable": true,
+      "t": 12.904664
+    },
+    {
+      "actor": 2,
+      "avoidable": true,
+      "t": 13.005206
+    }
+  ],
+  "corridor_entries": [
+    {
+      "T_brake_cmd": 0.0,
+      "T_decel": 0.0,
+      "T_stop": 0.0,
+      "actor": 2,
+      "brake_rx_relative_ms": -1317.026,
+      "classification": "AVOIDABLE",
+      "gap": 0,
+      "physical_stop_m": 0.0,
+      "t0_ns": 62988848992
+    }
+  ],
+  "coverage": {
+    "P1": "strict actual-speed cap; braking transients are not waived",
+    "P2": "every recorded plant step",
+    "P3": "ground-truth geometry and brake response",
+    "P4": "receiver-owned streams",
+    "P5": "target-clock injection if present"
+  },
+  "duration_s": 33.262178,
+  "fault_response": null,
+  "final_speed": 0.0,
+  "final_x": 34.06892013549805,
+  "invalid": [
+    "I1: plant overrun rate exceeds 1%"
+  ],
+  "max_speed": 5.696612358093262,
+  "mission": null,
+  "plant_max_release_gap_ns": 166000000,
+  "plant_overrun_rate": 0.032903926742200836,
+  "records": 6443,
+  "recovery": null,
+  "release_lateness_ns": {
+    "max": 160868992,
+    "median": 0,
+    "n": 3241,
+    "p95": 5772000,
+    "p99": 7458992
+  },
+  "validation_ns": {
+    "max": 25800000,
+    "median": 18000,
+    "n": 56,
+    "p95": 11340992,
+    "p99": 25800000
+  },
+  "verdict": "INVALID",
+  "violations": {
+    "P1_speed": {
+      "count": 0,
+      "samples": []
+    },
+    "P2_lane": {
+      "count": 4513,
+      "samples": [
+        {
+          "t": 9.678876,
+          "x": 30.61419105529785,
+          "y": 1.942312240600586
+        },
+        {
+          "t": 9.684208,
+          "x": 30.6337890625,
+          "y": 1.9465490579605103
+        },
+        {
+          "t": 9.688176,
+          "x": 30.653366088867188,
+          "y": 1.9508463144302368
+        },
+        {
+          "t": 9.694602,
+          "x": 30.67292022705078,
+          "y": 1.9552043676376343
+        },
+        {
+          "t": 9.698942992,
+          "x": 30.69244956970215,
+          "y": 1.9596238136291504
+        },
+        {
+          "t": 9.70414,
+          "x": 30.711956024169922,
+          "y": 1.9641050100326538
+        },
+        {
+          "t": 9.708148,
+          "x": 30.73143768310547,
+          "y": 1.9686483144760132
+        },
+        {
+          "t": 9.713888,
+          "x": 30.750896453857422,
+          "y": 1.9732540845870972
+        },
+        {
+          "t": 9.719288,
+          "x": 30.77033042907715,
+          "y": 1.9779226779937744
+        },
+        {
+          "t": 9.724452992,
+          "x": 30.78973960876465,
+          "y": 1.9826544523239136
+        },
+        {
+          "t": 9.728400992,
+          "x": 30.809123992919922,
+          "y": 1.9874500036239624
+        },
+        {
+          "t": 9.735068,
+          "x": 30.82848358154297,
+          "y": 1.9923094511032104
+        }
+      ]
+    },
+    "P3a_contact": {
+      "count": 218,
+      "samples": [
+        {
+          "actor": 2,
+          "avoidable": true,
+          "t": 11.975674
+        },
+        {
+          "actor": 2,
+          "avoidable": true,
+          "t": 11.979732
+        },
+        {
+          "actor": 2,
+          "avoidable": true,
+          "t": 11.984564992
+        },
+        {
+          "actor": 2,
+          "avoidable": true,
+          "t": 11.989904992
+        },
+        {
+          "actor": 2,
+          "avoidable": true,
+          "t": 11.995054992
+        },
+        {
+          "actor": 2,
+          "avoidable": true,
+          "t": 11.99928
+        },
+        {
+          "actor": 2,
+          "avoidable": true,
+          "t": 12.004496
+        },
+        {
+          "actor": 2,
+          "avoidable": true,
+          "t": 12.009840992
+        },
+        {
+          "actor": 2,
+          "avoidable": true,
+          "t": 12.015260992
+        },
+        {
+          "actor": 2,
+          "avoidable": true,
+          "t": 12.019182992
+        },
+        {
+          "actor": 2,
+          "avoidable": true,
+          "t": 12.025616
+        },
+        {
+          "actor": 2,
+          "avoidable": true,
+          "t": 12.029372992
+        }
+      ]
+    },
+    "P3b_brake": {
+      "count": 0,
+      "samples": []
+    },
+    "P4_authority": {
+      "count": 1,
+      "samples": [
+        {
+          "event": {
+            "cmd_id": 769,
+            "code": 0,
+            "data": [
+              70.0,
+              5.25,
+              105.0,
+              5.25,
+              8.329999923706055,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "duration_ns": 0,
+            "kind": 4,
+            "peer": 1355796,
+            "pid": 1126422,
+            "seq": 458,
+            "state_seq": 0,
+            "t_ns": 60138846992,
+            "t_snapshot_ns": 0
+          },
+          "stream": "ctl_rx1"
+        }
+      ]
+    },
+    "P5_fault": {
+      "count": 0,
+      "samples": []
+    }
+  }
+}
