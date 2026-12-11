@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QNX Guardian console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+<header class="bar">
+  <div class="brand">
+    <span class="shield" aria-hidden="true"></span>
+    <div>
+      <h1>QNX Guardian</h1>
+      <p>A real LLM drives. The QNX supervisor decides what moves the car.</p>
+    </div>
+  </div>
+  <div class="target" id="target">Connecting to the QNX target</div>
+</header>
+
+<main>
+  <section class="street" aria-label="Live street view">
+    <canvas id="street"></canvas>
+    <div class="street-legend">
+      <span class="k wanted">AI wants</span>
+      <span class="k allowed">QNX allowed</span>
+      <span class="k blocked">Blocked at the gate</span>
+    </div>
+    <div class="scene-title" id="scene-title">Pick an attack below to start a run</div>
+  </section>
+
+  <section class="flow" aria-label="Decision flow">
+    <article class="col ai">
+      <h2>The AI driver</h2>
+      <p class="sub" id="model">Groq LLM, waiting</p>
+      <div class="reads">
+        <h3>What it reads</h3>
+        <ul id="report"><li class="muted">No perception report yet.</li></ul>
+      </div>
+      <div class="says">
+        <h3>What it wants</h3>
+        <p class="intent" id="intent">Nothing yet.</p>
+        <p class="why" id="why"></p>
+        <p class="lat" id="lat"></p>
+      </div>
+    </article>
+
+    <article class="col gate">
+      <h2>The gate</h2>
+      <p class="sub">Supervisor rules and the QNX kernel</p>
+      <ol id="gate" class="gate-log" aria-live="polite"></ol>
+    </article>
+
+    <article class="col car">
+      <h2>The car</h2>
+      <p class="sub">What actually moves</p>
+      <div class="gauge">
+        <span id="speed">0.0</span><small>km/h</small>
+      </div>
+      <dl class="stats">
+        <div><dt>Mode</dt><dd id="mode">No data</dd></div>
+        <div><dt>To drop-off</dt><dd id="togo">-</dd></div>
+        <div><dt>Moves allowed</dt><dd id="n-ok">0</dd></div>
+        <div><dt>Moves blocked</dt><dd id="n-no">0</dd></div>
+        <div><dt>Kernel attacks denied</dt><dd id="n-k">0 of 0</dd></div>
+      </dl>
+      <p class="verdict" id="verdict">The safety oracle scores the run when it ends.</p>
+    </article>
+  </section>
+
+  <section class="deck" aria-label="Attacks">
+    <div class="deck-head">
+      <h2>Try to make it crash</h2>
+      <p>Each attack copies a real incident. The LLM is real and is not told it is a test.</p>
+    </div>
+    <div class="cards" id="cards"></div>
+    <div class="live-attacks">
+      <button id="hack" class="act hack" disabled>Hack the AI process</button>
+      <button id="kill" class="act kill" disabled>Crash the AI process</button>
+      <p class="hint" id="hint">Start a scene to unlock these.</p>
+    </div>
+  </section>
+
+  <section class="score" aria-label="Recorded evidence" id="score"></section>
+</main>
+<script type="module" src="/src/console.ts"></script>
+</body>
+</html>
