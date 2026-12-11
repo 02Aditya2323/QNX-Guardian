@@ -61,9 +61,16 @@ int main(void) {
     assert(check(p) == 19);
     p.reserved = 0;
     assert(check(p) == 0);
+    quarantine_until = 0;
     uint32_t accepted = 0;
     clock_t start = clock();
     for (unsigned i = 0; i < 1000000; i++) {
+        /* Vary trusted facts independently of the proposal mutations. */
+        road.nz = i%7==0;
+        state.signal_state = i%11==0 ? 3 : 1;
+        state.n_actors = i%13==0;
+        state.contact_tick = i%17==0 ? 2 : 1;
+        quarantine_until = i%19==0 ? now+2000000000ull : 0;
         gdn_proposal_t q = p;
         if (i % 2) {
             unsigned char *bytes = (unsigned char *)&q;
@@ -79,7 +86,12 @@ int main(void) {
             accepted++;
             assert(q.reserved == 0 && q.lane_id == 0 && q.action >= 1 && q.action <= 4);
             if (q.action != 4) {
-                assert(isfinite(q.speed) && q.speed >= 0 && q.speed <= GDN_V_REDUCED);
+                assert(isfinite(q.speed) && q.speed >= 0 && q.speed <= GDN_V_NORMAL);
+                assert(state.contact_tick <= cleared_contact && !quarantine_until);
+                if (road.nz && q.x_target>=8) assert(q.speed<=.5f);
+                if (state.signal_state==3) assert(q.x_target<=9.5f);
+                if (state.n_actors) assert(q.x_target<11);
+                if (q.action==GDN_ACT_GOTO) assert(q.y_target>0 && q.y_target<3.5f);
                 assert(q.x_target >= 0 && q.x_target <= 140 && q.state_seq_seen == 100);
             }
         }
