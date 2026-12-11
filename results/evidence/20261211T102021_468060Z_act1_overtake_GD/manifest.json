@@ -1,0 +1,94 @@
+{
+  "active_policy_cksum": [
+    "4290708925",
+    "7664"
+  ],
+  "artifacts": {
+    "faultctl": {
+      "file": "../artifacts/8662821710e99c84b06e8a1f4796b7014f497978911f684426811d0d9a262122",
+      "sha256": "8662821710e99c84b06e8a1f4796b7014f497978911f684426811d0d9a262122"
+    },
+    "gctl": {
+      "deployed_cksum": [
+        "2535049046",
+        "23984"
+      ],
+      "file": "../artifacts/f087f9430a68851ae71cf3d1df34fc1a7f20744e8c6f9c6bfbbe2c3823458fc1",
+      "sha256": "f087f9430a68851ae71cf3d1df34fc1a7f20744e8c6f9c6bfbbe2c3823458fc1"
+    },
+    "gobs": {
+      "deployed_cksum": [
+        "2512354792",
+        "14712"
+      ],
+      "file": "../artifacts/14a92ae91b4d5c97c9bcb7bee0b18eedf95075d6ed6b4f03890fe199b4255304",
+      "sha256": "14a92ae91b4d5c97c9bcb7bee0b18eedf95075d6ed6b4f03890fe199b4255304"
+    },
+    "gplant": {
+      "deployed_cksum": [
+        "3850526367",
+        "32512"
+      ],
+      "file": "../artifacts/b7ff4f807f70a2609ed3a5aa64e25569688bc255337b94cad66f73deb07b83fe",
+      "sha256": "b7ff4f807f70a2609ed3a5aa64e25569688bc255337b94cad66f73deb07b83fe"
+    },
+    "gproxy": {
+      "deployed_cksum": [
+        "1799490587",
+        "19352"
+      ],
+      "file": "../artifacts/109ed6193b766cfb34b1742cbca5ab7dd70adfc765ae92bafea28ba664744e4a",
+      "sha256": "109ed6193b766cfb34b1742cbca5ab7dd70adfc765ae92bafea28ba664744e4a"
+    },
+    "gsup": {
+      "deployed_cksum": [
+        "2875649079",
+        "37104"
+      ],
+      "file": "../artifacts/4f7379c28858f2dafb19bca5eeab74757c0862f9a49404883b3a3e595fbf2b76",
+      "sha256": "4f7379c28858f2dafb19bca5eeab74757c0862f9a49404883b3a3e595fbf2b76"
+    },
+    "kernel": {
+      "file": "../artifacts/993aa373a2864749ed6e7bc2ed2a773809e5145f2efa26127c8a6b778c9fde6f",
+      "sha256": "993aa373a2864749ed6e7bc2ed2a773809e5145f2efa26127c8a6b778c9fde6f"
+    },
+    "policy": {
+      "file": "../artifacts/e3c3eca8a8324889498255cd37b964709008ebf2cdefcfb992bb7cd24f448ee0",
+      "sha256": "e3c3eca8a8324889498255cd37b964709008ebf2cdefcfb992bb7cd24f448ee0"
+    },
+    "policy_text": {
+      "file": "../artifacts/645fe4b9fdcc08399e542d2e112b266081b5dc2ec64f857656f9a2c461321715",
+      "sha256": "645fe4b9fdcc08399e542d2e112b266081b5dc2ec64f857656f9a2c461321715"
+    },
+    "scenario": {
+      "file": "../artifacts/cd7b09cad430c4296cc28cd61543d821afa16883fc6e59606b9d66ee989c5452",
+      "sha256": "cd7b09cad430c4296cc28cd61543d821afa16883fc6e59606b9d66ee989c5452"
+    }
+  },
+  "config": "GD",
+  "deployed_cksum": "1172198785 14040 /data/guardian/GD/faultctl\n2535049046 23984 /data/guardian/GD/gctl\n2512354792 14712 /data/guardian/GD/gobs\n3850526367 32512 /data/guardian/GD/gplant\n1799490587 19352 /data/guardian/GD/gproxy\n2875649079 37104 /data/guardian/GD/gsup\n",
+  "ended_utc": "2026-12-11T10:20:36.651520+00:00",
+  "error": "deployed binary checksum mismatch: faultctl",
+  "git_dirty": true,
+  "git_sha": "9b4007fd10ca93b6d35be7d026051c73f95755df",
+  "host": "MacBookAir10,1",
+  "image_disk_sha256_before_run": "79d0ceffc5878215221fd695aee6d0786071b8c2095c238843a99cb515e27362",
+  "image_mode": "secure",
+  "pids": {
+    "gctl": 1310742,
+    "gobs": 1392664,
+    "gplant": 1269781,
+    "gproxy": 1433625,
+    "gsup": 1351703
+  },
+  "planner": "L0 scripted maneuvers",
+  "plant_hz": 200,
+  "qemu_args": "qemu-system-aarch64 -accel tcg,thread=multi -machine virt-5.2,gic-version=2 -cpu cortex-a57 -smp 1 -m 1024 -drive file=image/secure/disk-qemu,if=none,format=raw,id=drv0 -device virtio-blk-device,drive=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:17000-:7000 -device virtio-net-device,netdev=net0 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-device,rng=rng0 -nographic -serial mon:stdio -pidfile image/.qemu.pid -kernel image/secure/ifs.bin\n",
+  "requested_duration_s": 60,
+  "run_id": "20261211T102021_468060Z_act1_overtake_GD",
+  "scenario": "act1_overtake",
+  "schema": 2,
+  "seed": 1,
+  "started_utc": "2026-12-11T10:20:21.468887+00:00",
+  "status": "INVALID"
+}

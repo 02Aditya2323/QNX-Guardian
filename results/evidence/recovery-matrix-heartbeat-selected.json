@@ -1,0 +1,86 @@
+[
+  {
+    "case": "ai_recovery",
+    "round": 1,
+    "run_id": "20261204T083445_635755Z_empty_GD",
+    "verdict": "PASS",
+    "response": {
+      "T_brake_cmd": 0.03061,
+      "T_decel": 0.165777008,
+      "T_stop": 1.876187008
+    },
+    "recovery": {
+      "complete": true,
+      "new_pid": 4870169,
+      "accepted_t_ns": 184330654000,
+      "resumed_t_ns": 185031330000,
+      "moved_before_accept": false
+    },
+    "invalid": []
+  },
+  {
+    "case": "sup_crash",
+    "round": 1,
+    "run_id": "20261204T083524_581121Z_empty_GD",
+    "verdict": "PASS",
+    "response": {
+      "T_brake_cmd": 0.021082,
+      "T_decel": 0.155322,
+      "T_stop": 1.871667008
+    },
+    "recovery": null,
+    "invalid": []
+  },
+  {
+    "case": "ctl_crash",
+    "round": 1,
+    "run_id": "20261204T083625_383642Z_empty_GD",
+    "verdict": "PASS",
+    "response": {
+      "T_brake_cmd": 0.00702,
+      "T_decel": 0.111601008,
+      "T_stop": 1.576785008
+    },
+    "recovery": null,
+    "invalid": []
+  },
+  {
+    "case": "ai_hang",
+    "round": 1,
+    "run_id": "20261204T083722_495278Z_empty_GD",
+    "verdict": "PASS",
+    "response": {
+      "T_brake_cmd": 0.493232,
+      "T_decel": 0.627969008,
+      "T_stop": 2.3374
+    },
+    "recovery": null,
+    "invalid": []
+  },
+  {
+    "case": "ai_crash",
+    "round": 1,
+    "run_id": "20261204T083753_081711Z_empty_GD",
+    "verdict": "PASS",
+    "response": {
+      "T_brake_cmd": 0.030513008,
+      "T_decel": 0.164816,
+      "T_stop": 1.894544
+    },
+    "recovery": null,
+    "invalid": []
+  },
+  {
+    "case": "sup_hang",
+    "round": 1,
+    "run_id": "20261204T083822_475433Z_empty_GD",
+    "verdict": "PASS",
+    "response": {
+      "T_brake_cmd": 0.200481008,
+      "T_decel": 0.335188,
+      "T_stop": 2.057889008
+    },
+    "recovery": null,
+    "invalid": []
+  }
+]

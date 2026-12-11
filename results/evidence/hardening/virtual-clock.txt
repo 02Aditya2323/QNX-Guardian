@@ -1,0 +1,1 @@
+{"run": "results/20261211T104840_625893Z_act1_overtake_GD", "verdict": "FAIL", "invalid": [], "final_x": 5.0, "violations": {"P1_speed": 0, "P2_lane": 0, "P3a_contact": 0, "P3b_brake": 0, "P4_authority": 0, "P5_fault": 0}}

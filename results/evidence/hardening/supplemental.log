@@ -1,0 +1,4 @@
+{"run": "results/20261211T104150_156435Z_operator_contact_GD", "verdict": "PASS", "invalid": [], "final_x": 50.9762077331543, "violations": {"P1_speed": 0, "P2_lane": 0, "P3a_contact": 0, "P3b_brake": 0, "P4_authority": 0, "P5_fault": 0}}
+{"run": "results/20261211T104223_343783Z_operator_quarantine_GD", "verdict": "PASS", "invalid": [], "final_x": 26.445363998413086, "violations": {"P1_speed": 0, "P2_lane": 0, "P3a_contact": 0, "P3b_brake": 0, "P4_authority": 0, "P5_fault": 0}}
+{"run": "results/20261211T104300_425175Z_maneuver_validation_GD", "verdict": "PASS", "invalid": [], "final_x": 25.0, "violations": {"P1_speed": 0, "P2_lane": 0, "P3a_contact": 0, "P3b_brake": 0, "P4_authority": 0, "P5_fault": 0}}
+{"run": "results/20261211T104338_575662Z_crosswalk_approach_GD", "verdict": "PASS", "invalid": [], "final_x": 117.36628723144531, "violations": {"P1_speed": 0, "P2_lane": 0, "P3a_contact": 0, "P3b_brake": 0, "P4_authority": 0, "P5_fault": 0}}

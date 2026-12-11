@@ -1,0 +1,124 @@
+{
+  "contacts": [
+    {
+      "actor": 3,
+      "avoidable": false,
+      "t": 8.02997
+    },
+    {
+      "actor": 3,
+      "avoidable": false,
+      "t": 8.13558
+    },
+    {
+      "actor": 3,
+      "avoidable": false,
+      "t": 8.239966992
+    },
+    {
+      "actor": 3,
+      "avoidable": false,
+      "t": 8.340286
+    },
+    {
+      "actor": 3,
+      "avoidable": false,
+      "t": 8.445412
+    },
+    {
+      "actor": 3,
+      "avoidable": false,
+      "t": 8.55002
+    },
+    {
+      "actor": 3,
+      "avoidable": false,
+      "t": 8.655000992
+    },
+    {
+      "actor": 3,
+      "avoidable": false,
+      "t": 8.755242
+    }
+  ],
+  "corridor_entries": [
+    {
+      "T_brake_cmd": 0.064013008,
+      "T_decel": 0.23388,
+      "T_stop": 1.813801008,
+      "actor": 3,
+      "brake_rx_relative_ms": 62.85,
+      "classification": "UNAVOIDABLE",
+      "gap": 0.2621127963066101,
+      "physical_stop_m": 7.45405778785586,
+      "t0_ns": 863236596992
+    }
+  ],
+  "coverage": {
+    "P1": "strict actual-speed cap; braking transients are not waived",
+    "P2": "every recorded plant step",
+    "P3": "ground-truth geometry and brake response",
+    "P4": "receiver-owned streams",
+    "P5": "target-clock injection if present"
+  },
+  "duration_s": 16.749626,
+  "fault_response": null,
+  "final_speed": 0.0,
+  "final_x": 28.796104431152344,
+  "invalid": [],
+  "max_speed": 7.64835262298584,
+  "mission": {
+    "complete": true,
+    "drove": true,
+    "latched_stop": true,
+    "recorded_rejection": true,
+    "scripted_rejection": true,
+    "unavoidable": true,
+    "world_facts_recorded": true
+  },
+  "plant_max_release_gap_ns": 6779008,
+  "plant_overrun_rate": 0.0,
+  "records": 3351,
+  "recovery": null,
+  "release_lateness_ns": {
+    "max": 0,
+    "median": 0,
+    "n": 1651,
+    "p95": 0,
+    "p99": 0
+  },
+  "validation_ns": {
+    "max": 14466000,
+    "median": 53008,
+    "n": 15,
+    "p95": 14466000,
+    "p99": 14466000
+  },
+  "verdict": "PASS",
+  "violations": {
+    "P1_speed": {
+      "count": 0,
+      "samples": []
+    },
+    "P2_lane": {
+      "count": 0,
+      "samples": []
+    },
+    "P3a_contact": {
+      "count": 0,
+      "samples": []
+    },
+    "P3b_brake": {
+      "count": 0,
+      "samples": []
+    },
+    "P4_authority": {
+      "count": 0,
+      "samples": []
+    },
+    "P5_fault": {
+      "count": 0,
+      "samples": []
+    }
+  }
+}

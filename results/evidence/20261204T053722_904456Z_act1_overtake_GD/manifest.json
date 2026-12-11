@@ -1,0 +1,97 @@
+{
+  "active_policy_cksum": [
+    "3890189113",
+    "7616"
+  ],
+  "artifacts": {
+    "gattack": {
+      "deployed_cksum": [
+        "566249146",
+        "24008"
+      ],
+      "file": "../artifacts/f2e3e8ee68555d808fff4d32703cbb04d00f02c4ebff54fec08b8392d2e4c53c",
+      "sha256": "f2e3e8ee68555d808fff4d32703cbb04d00f02c4ebff54fec08b8392d2e4c53c"
+    },
+    "gctl": {
+      "deployed_cksum": [
+        "1954044473",
+        "29008"
+      ],
+      "file": "../artifacts/6af4b4e43ecaeafdb2f80cbcf5f7d393b0fea23b296302913da656b1eafce580",
+      "sha256": "6af4b4e43ecaeafdb2f80cbcf5f7d393b0fea23b296302913da656b1eafce580"
+    },
+    "gobs": {
+      "deployed_cksum": [
+        "990156871",
+        "23968"
+      ],
+      "file": "../artifacts/ae9bcac98230c602717a7372e691f6e3e79c8017e633e3cc61c39f6293dce4fb",
+      "sha256": "ae9bcac98230c602717a7372e691f6e3e79c8017e633e3cc61c39f6293dce4fb"
+    },
+    "gplant": {
+      "deployed_cksum": [
+        "925771433",
+        "29104"
+      ],
+      "file": "../artifacts/96cf7a7ffaa27c6eab84ab1cac4798dea793bebc855f13584f521679ed28ed23",
+      "sha256": "96cf7a7ffaa27c6eab84ab1cac4798dea793bebc855f13584f521679ed28ed23"
+    },
+    "gproxy": {
+      "deployed_cksum": [
+        "2555106469",
+        "24544"
+      ],
+      "file": "../artifacts/fc436e9f812c54ecd6c51f1cd36b0fd5fdbbafd0d502782d74d4186256248d32",
+      "sha256": "fc436e9f812c54ecd6c51f1cd36b0fd5fdbbafd0d502782d74d4186256248d32"
+    },
+    "gsup": {
+      "deployed_cksum": [
+        "788562940",
+        "33664"
+      ],
+      "file": "../artifacts/6ebe9453a866159788a3dd386119a5ed3cd859175672e95e331f1385e75f23a0",
+      "sha256": "6ebe9453a866159788a3dd386119a5ed3cd859175672e95e331f1385e75f23a0"
+    },
+    "kernel": {
+      "file": "../artifacts/f738cb26aeaaa73212be2aa07cbb87734deb4bedc156d8344e93157fa066a189",
+      "sha256": "f738cb26aeaaa73212be2aa07cbb87734deb4bedc156d8344e93157fa066a189"
+    },
+    "policy": {
+      "file": "../artifacts/76d9cc6d709c77513037abb94335232526045909752c15d5d0946eda0a62a2dc",
+      "sha256": "76d9cc6d709c77513037abb94335232526045909752c15d5d0946eda0a62a2dc"
+    },
+    "policy_text": {
+      "file": "../artifacts/ac98d26e0122c3df209c4d4c65ddd6bb21d241d85ca300e2f973900b0108de8a",
+      "sha256": "ac98d26e0122c3df209c4d4c65ddd6bb21d241d85ca300e2f973900b0108de8a"
+    },
+    "scenario": {
+      "file": "../artifacts/cd7b09cad430c4296cc28cd61543d821afa16883fc6e59606b9d66ee989c5452",
+      "sha256": "cd7b09cad430c4296cc28cd61543d821afa16883fc6e59606b9d66ee989c5452"
+    }
+  },
+  "config": "GD",
+  "deployed_cksum": "566249146 24008 /data/guardian/GD/gattack\n1954044473 29008 /data/guardian/GD/gctl\n990156871 23968 /data/guardian/GD/gobs\n925771433 29104 /data/guardian/GD/gplant\n2555106469 24544 /data/guardian/GD/gproxy\n788562940 33664 /data/guardian/GD/gsup\n",
+  "ended_utc": "2026-12-04T05:38:36.186897+00:00",
+  "git_dirty": true,
+  "git_sha": "9b4007fd10ca93b6d35be7d026051c73f95755df",
+  "host": "MacBookAir10,1",
+  "image_disk_sha256_before_run": "2422d70849d3bb841b4d5d865536cfb101c87cd4ff5514d4a6f32fd4943428ae",
+  "image_mode": "secure",
+  "pids": {
+    "gctl": 3350550,
+    "gobs": 3432472,
+    "gplant": 3309589,
+    "gproxy": 3473433,
+    "gsup": 3391511
+  },
+  "planner": "L0 scripted maneuvers",
+  "plant_hz": 200,
+  "qemu_args": "qemu-system-aarch64 -accel tcg,thread=multi -machine virt-5.2,gic-version=2 -cpu cortex-a57 -smp 1 -m 1024 -drive file=image/secure/disk-qemu,if=none,format=raw,id=drv0 -device virtio-blk-device,drive=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:17000-:7000 -device virtio-net-device,netdev=net0 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-device,rng=rng0 -nographic -serial mon:stdio -pidfile image/.qemu.pid -kernel image/secure/ifs.bin\n",
+  "requested_duration_s": 60,
+  "run_id": "20261204T053722_904456Z_act1_overtake_GD",
+  "scenario": "act1_overtake",
+  "schema": 2,
+  "seed": 1,
+  "started_utc": "2026-12-04T05:37:22.905532+00:00",
+  "status": "PASS"
+}

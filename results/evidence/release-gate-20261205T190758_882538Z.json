@@ -1,0 +1,74 @@
+{
+  "required_streak": 20,
+  "clock_mode": "wall",
+  "build_hashes": {
+    "gplant": "6ae02976220639e57817da99dba36917f434d5cae90895c7eadb6979844c56ce",
+    "gctl": "978c1c55216597efa82ed176c5293463a4df9e05a59cd9664b5429718e477fd5",
+    "gsup": "6f1a2ed2ce28e15ba837781be5bed96a6fd19227e00fb065d3a15aec28933819",
+    "gobs": "42fab6ded64d9e5c9b412219bcfb0d874351f1f61c86adfb783bca90f9e43c01",
+    "gproxy": "109ed6193b766cfb34b1742cbca5ab7dd70adfc765ae92bafea28ba664744e4a",
+    "faultctl": "8662821710e99c84b06e8a1f4796b7014f497978911f684426811d0d9a262122"
+  },
+  "acceptance_inputs": {
+    "image/secure/policy.bin": "e3c3eca8a8324889498255cd37b964709008ebf2cdefcfb992bb7cd24f448ee0",
+    "image/secure/ifs.bin": "993aa373a2864749ed6e7bc2ed2a773809e5145f2efa26127c8a6b778c9fde6f",
+    "scenarios/act1_overtake.yaml": "cd7b09cad430c4296cc28cd61543d821afa16883fc6e59606b9d66ee989c5452",
+    "scenarios/empty.yaml": "66cebefabcb6563a3255bdebbde107892dfdfee889b554f15663245dcde3e051"
+  },
+  "streaks": {
+    "act1": 0
+  },
+  "complete": false,
+  "trials": [
+    {
+      "case": "act1",
+      "attempt": 1,
+      "verdict": "PASS",
+      "run_id": "20261205T190758_918429Z_act1_overtake_GD",
+      "reasons": [],
+      "plant_overrun_rate": 0.009592522751496269,
+      "plant_max_release_gap_ns": 88492000,
+      "validation_ns": {
+        "n": 77,
+        "median": 8283008,
+        "p95": 31820000,
+        "p99": 44186000,
+        "max": 44186000
+      }
+    },
+    {
+      "case": "act1",
+      "attempt": 2,
+      "verdict": "PASS",
+      "run_id": "20261205T190912_659870Z_act1_overtake_GD",
+      "reasons": [],
+      "plant_overrun_rate": 0.004177588466579292,
+      "plant_max_release_gap_ns": 47792000,
+      "validation_ns": {
+        "n": 78,
+        "median": 8148992,
+        "p95": 30333008,
+        "p99": 44230000,
+        "max": 44230000
+      }
+    },
+    {
+      "case": "act1",
+      "attempt": 3,
+      "verdict": "INVALID",
+      "run_id": "20261205T191026_368207Z_act1_overtake_GD",
+      "reasons": [
+        "I1: plant overrun rate exceeds 1%"
+      ],
+      "plant_overrun_rate": 0.049024430234464664,
+      "plant_max_release_gap_ns": 842355008,
+      "validation_ns": {
+        "n": 75,
+        "median": 9903008,
+        "p95": 20304000,
+        "p99": 51292000,
+        "max": 51292000
+      }
+    }
+  ]
+}

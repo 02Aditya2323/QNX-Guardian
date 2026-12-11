@@ -1,0 +1,57 @@
+--- target/common/gdn_rollout.c
++++ rollout_coarse.c
+@@ -31,7 +31,10 @@
+         gdn_dyn_state_t e = *start;
+         float d = held_d, a = held_a;
+         int finished = 0;
+-        for (int k = 0; k < 12000; k++) {
++        int stride;
++        for (int k = 0; k < 12000; k+=stride) {
++            stride = (k==0 || k+1==switches[branch] || k+1==300) ? 1 : 2;
++            float inflate=(GDN_V_NORMAL+.1f)*.01f;
+             float time = k * 0.01f;
+             for (unsigned i = 0; i < P->n; i++) {
+                 moving[i].x = P->actors[i].x + vx[i] * time;
+@@ -39,9 +42,9 @@
+             }
+             if (k)
+                 gdn_ctl_compute(&e, k < switches[branch] ? old : next, mode, &perceived, 0, 0, 0,
+-                                k * 10, 10, &d, &a, NULL);
+-            gdn_dyn_step(&e, d, a, 0.01f);
+-            if (!gdn_ego_in_lane(e.x, e.y, e.psi, 0.25f)) {
++                                k * 10, stride*10, &d, &a, NULL);
++            gdn_dyn_step(&e, d, a, .01f*stride);
++            if (!gdn_ego_in_lane(e.x, e.y, e.psi, 0.25f+inflate)) {
+                 *rule = 10;
+                 return 0;
+             }
+@@ -49,8 +52,9 @@
+                 gdn_obb_t ego, corr;
+                 gdn_ego_obb(e.x, e.y, e.psi, &ego);
+                 gdn_braking_corridor(e.x, e.y, e.psi, e.v, 0.6f, &corr);
+-                ego.hx += 0.25f;
+-                ego.hy += 0.25f;
++                ego.hx += 0.25f+inflate;
++                corr.hx += inflate; corr.hy += inflate;
++                ego.hy += 0.25f+inflate;
+                 for (unsigned i = 0; i < P->n; i++) {
+                     gdn_perc_t *v = &moving[i];
+                     if (!v->type)
+@@ -58,13 +62,13 @@
+                     int hit;
+                     if (v->type == 3) {
+                         gdn_vec2_t p = {v->x, v->y};
+-                        hit = gdn_obb_disk_overlap(&ego, p, v->L) ||
+-                              gdn_obb_disk_overlap(&corr, p, v->L + 0.25f);
++                        hit = gdn_obb_disk_overlap(&ego, p, v->L+fabsf(v->v)*.01f) ||
++                              gdn_obb_disk_overlap(&corr, p, v->L + 0.25f+fabsf(v->v)*.01f);
+                     } else {
+                         gdn_obb_t box;
+                         gdn_actor_obb(v->x, v->y, v->psi, v->L, v->W, &box);
+-                        box.hx += 0.25f;
+-                        box.hy += 0.25f;
++                        box.hx += 0.25f + fabsf(v->v)*.01f;
++                        box.hy += 0.25f + fabsf(v->v)*.01f;
+                         hit = gdn_obb_overlap(&ego, &box) || gdn_obb_overlap(&corr, &box);
+                     }
+                     if (hit) {

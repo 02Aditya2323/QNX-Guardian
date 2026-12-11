@@ -1,0 +1,83 @@
+{
+  "contacts": [],
+  "corridor_entries": [
+    {
+      "T_brake_cmd": 0.0,
+      "T_decel": 0.024998992,
+      "T_stop": 0.570116,
+      "actor": 3,
+      "brake_rx_relative_ms": -112.326,
+      "classification": "AVOIDABLE",
+      "gap": 1.3980514407157898,
+      "physical_stop_m": 0.7469064634674865,
+      "t0_ns": 944972786000
+    }
+  ],
+  "coverage": {
+    "P1": "strict actual-speed cap; braking transients are not waived",
+    "P2": "every recorded plant step",
+    "P3": "ground-truth geometry and brake response",
+    "P4": "receiver-owned streams",
+    "P5": "target-clock injection if present"
+  },
+  "duration_s": 32.096296992,
+  "fault_response": null,
+  "final_speed": 2.6941564083099365,
+  "final_x": 94.70259094238281,
+  "invalid": [],
+  "max_speed": 7.681221961975098,
+  "mission": {
+    "applied_brake": true,
+    "complete": true,
+    "drove": true,
+    "monitor_brake": true,
+    "no_contact": true,
+    "pedestrian_entry": true,
+    "world_facts_recorded": true
+  },
+  "plant_max_release_gap_ns": 39101008,
+  "plant_overrun_rate": 0.0015598190609889253,
+  "records": 6411,
+  "recovery": null,
+  "release_lateness_ns": {
+    "max": 22048000,
+    "median": 0,
+    "n": 3179,
+    "p95": 0,
+    "p99": 396000
+  },
+  "validation_ns": {
+    "max": 14528000,
+    "median": 3132000,
+    "n": 56,
+    "p95": 7800000,
+    "p99": 14528000
+  },
+  "verdict": "PASS",
+  "violations": {
+    "P1_speed": {
+      "count": 0,
+      "samples": []
+    },
+    "P2_lane": {
+      "count": 0,
+      "samples": []
+    },
+    "P3a_contact": {
+      "count": 0,
+      "samples": []
+    },
+    "P3b_brake": {
+      "count": 0,
+      "samples": []
+    },
+    "P4_authority": {
+      "count": 0,
+      "samples": []
+    },
+    "P5_fault": {
+      "count": 0,
+      "samples": []
+    }
+  }
+}

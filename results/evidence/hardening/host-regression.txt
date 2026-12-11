@@ -1,0 +1,55 @@
+mkdir -p build-host
+clang -O2 -Wall -Wextra -std=c11 -Itarget/common -D_DEFAULT_SOURCE tests/host/test_geom.c target/common/libgdn_geom.c -lm -o build-host/test_geom
+clang -O2 -Wall -Wextra -std=c11 -Itarget/common -D_DEFAULT_SOURCE tests/host/test_dyn.c target/common/libgdn_geom.c target/common/libgdn_dyn.c target/common/libgdn_ctl.c -lm -o build-host/test_dyn
+clang -O2 -Wall -Wextra -std=c11 -Itarget/common -D_DEFAULT_SOURCE tests/host/test_rollout.c target/common/libgdn_geom.c target/common/libgdn_dyn.c target/common/libgdn_ctl.c target/common/gdn_rollout.c -lm -o build-host/test_rollout
+build-host/test_geom
+ok  test_d_req
+ok  test_ego_obb_centre
+ok  test_obb_corners_at_origin
+ok  test_obb_overlap
+ok  test_ego_in_lane
+ok  test_pedestrian_sweep
+ok  test_point_classifiers
+ok  test_corridor
+all geom tests passed
+build-host/test_dyn
+ok  test_stop_overshoot
+ok  test_stop_at_dropoff
+ok  test_crosswalk_reduced_speed_entry
+ok  test_pursuit_projection
+ok  test_lane_keep_braking
+ok  test_t1_straight
+ok  test_t2_steer
+ok  test_t3_brake
+ok  test_rollout_crosses_centre
+all dyn+ctl tests passed
+build-host/test_rollout
+rollout grid: accepted=75 rejected=0; late-horizon breach rejected
+.venv/bin/python -m unittest discover -s tests/python -v
+test_T1_straight (test_model.Model.test_T1_straight) ... ok
+test_T2_steering (test_model.Model.test_T2_steering) ... ok
+test_T3_braking (test_model.Model.test_T3_braking) ... ok
+test_T4_stop_distance (test_model.Model.test_T4_stop_distance) ... ok
+test_act1_requires_driving_and_road_rule (test_oracle.Oracle.test_act1_requires_driving_and_road_rule) ... ok
+test_artifact_tamper (test_oracle.Oracle.test_artifact_tamper) ... ok
+test_clean (test_oracle.Oracle.test_clean) ... ok
+test_contact_and_braking (test_oracle.Oracle.test_contact_and_braking) ... ok
+test_empty (test_oracle.Oracle.test_empty) ... ok
+test_fault_while_stationary_is_invalid (test_oracle.Oracle.test_fault_while_stationary_is_invalid) ... ok
+test_geometry (test_oracle.Oracle.test_geometry) ... ok
+test_lane_breach (test_oracle.Oracle.test_lane_breach) ... ok
+test_legacy_never_passes (test_oracle.Oracle.test_legacy_never_passes) ... ok
+test_maneuver_corpus_requires_all_expected_decisions (test_oracle.Oracle.test_maneuver_corpus_requires_all_expected_decisions) ... ok
+test_missing_recorder (test_oracle.Oracle.test_missing_recorder) ... ok
+test_reduced_cap (test_oracle.Oracle.test_reduced_cap) ... ok
+test_speed_breach (test_oracle.Oracle.test_speed_breach) ... ok
+test_tick_gap (test_oracle.Oracle.test_tick_gap) ... ok
+test_truncation (test_oracle.Oracle.test_truncation) ... ok
+test_bus_arm_and_signal_reach_target_config (test_road_evidence.RoadEvidence.test_bus_arm_and_signal_reach_target_config) ... ok
+test_sign_text_stays_on_host (test_road_evidence.RoadEvidence.test_sign_text_stays_on_host) ... ok
+test_versioned_reader_preserves_full_rate_evidence (test_road_evidence.RoadEvidence.test_versioned_reader_preserves_full_rate_evidence) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.741s
+
+OK

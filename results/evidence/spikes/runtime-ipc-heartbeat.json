@@ -1,0 +1,82 @@
+[
+  {
+    "run_id": "20261204T083229_392084Z_act1_overtake_GD",
+    "hops": {
+      "bridge to supervisor": {
+        "messages": 77,
+        "kernel_sender_pids": {
+          "1286169": 77
+        },
+        "receiver_pid": 1204247,
+        "pass_": true
+      },
+      "supervisor to controller": {
+        "messages": 3101,
+        "kernel_sender_pids": {
+          "1204247": 3101
+        },
+        "receiver_pid": 1163286,
+        "pass_": true
+      },
+      "controller to plant": {
+        "messages": 6078,
+        "kernel_sender_pids": {
+          "1163286": 6078
+        },
+        "receiver_pid": 1122325,
+        "pass_": true
+      }
+    },
+    "fault_modes": {},
+    "heartbeat": {
+      "live_samples": 2999,
+      "max_age_ms": 134.27999877929688,
+      "timeout_samples": 0
+    }
+  },
+  {
+    "run_id": "20261204T083445_635755Z_empty_GD",
+    "hops": {
+      "bridge to supervisor": {
+        "messages": 35,
+        "kernel_sender_pids": {
+          "4591641": 16,
+          "4870169": 19
+        },
+        "receiver_pid": 4509719,
+        "pass_": true
+      },
+      "supervisor to controller": {
+        "messages": 1249,
+        "kernel_sender_pids": {
+          "4509719": 1249
+        },
+        "receiver_pid": 4468758,
+        "pass_": true
+      },
+      "controller to plant": {
+        "messages": 2464,
+        "kernel_sender_pids": {
+          "4468758": 2464
+        },
+        "receiver_pid": 4427797,
+        "pass_": true
+      }
+    },
+    "fault_modes": {
+      "monitor": {
+        "reason": 6,
+        "delay_ms": 20.16
+      },
+      "ctl": {
+        "reason": 6,
+        "delay_ms": 29.285008
+      }
+    },
+    "heartbeat": {
+      "live_samples": 507,
+      "max_age_ms": 105.22799682617188,
+      "timeout_samples": 0
+    }
+  }
+]

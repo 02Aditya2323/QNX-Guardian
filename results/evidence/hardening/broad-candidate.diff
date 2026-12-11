@@ -1,0 +1,39 @@
+--- target/common/gdn_rollout.c
++++ rollout_candidate.c
+@@ -16,6 +16,19 @@
+         headings[i] = (gdn_vec2_t){cosf(actor->psi), sinf(actor->psi)};
+         vx[i] = actor->v * headings[i].x;
+         vy[i] = actor->v * headings[i].y;
++    }
++    /* Bound actor reach over the three-second collision horizon. The
++     * controller still sees every actor for its entire simulation. Speed
++     * cannot increase faster than GDN_A_MAX, even while commands switch.
++     * The extra metre covers the 10 ms advance before the first shape test. */
++    unsigned near_indices[8], near_count=0;
++    const float max_speed=start->v+GDN_A_MAX*3.01f;
++    float travel=3.01f*max_speed+GDN_VEH_LEN+gdn_d_req(max_speed)+GDN_VEH_WID+1;
++    for (unsigned i=0;i<P->n;i++) {
++        const gdn_perc_t *v=&P->actors[i];
++        float reach=travel+3.01f*fabsf(v->v)+v->L+v->W;
++        if (fabsf(v->x-start->x)<=reach && fabsf(v->y-start->y)<=reach)
++            near_indices[near_count++]=i;
+     }
+     /* The switch cannot change the setpoints when both commands use the same
+      * straight line, gap axis, speed cap and stopping point. */
+@@ -45,13 +58,14 @@
+                 *rule = 10;
+                 return 0;
+             }
+-            if (time < 3) {
++            if (time < 3 && near_count) {
+                 gdn_obb_t ego, corr;
+                 gdn_ego_obb(e.x, e.y, e.psi, &ego);
+                 gdn_braking_corridor(e.x, e.y, e.psi, e.v, 0.6f, &corr);
+                 ego.hx += 0.25f;
+                 ego.hy += 0.25f;
+-                for (unsigned i = 0; i < P->n; i++) {
++                for (unsigned j = 0; j < near_count; j++) {
++                    unsigned i=near_indices[j];
+                     gdn_perc_t *v = &moving[i];
+                     if (!v->type)
+                         continue;

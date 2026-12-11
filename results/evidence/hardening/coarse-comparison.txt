@@ -1,0 +1,2 @@
+rollout grid: accepted=75 rejected=0; late-horizon breach rejected
+compared=852 coarse_only_accept=0 coarse_only_reject=6

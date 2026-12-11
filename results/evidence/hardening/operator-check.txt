@@ -1,0 +1,1 @@
+operator_result=1

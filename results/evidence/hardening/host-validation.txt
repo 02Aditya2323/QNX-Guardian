@@ -1,0 +1,1 @@
+inputs=1000000 accepted=132100 elapsed_cpu_s=14.915

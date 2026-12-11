@@ -3,7 +3,8 @@ build/
 build-host/
 host/dashboard/node_modules/
 host/dashboard/dist/
-results/
+/results/*
+!/results/evidence/
 .venv/
 __pycache__/
 *.qcow2

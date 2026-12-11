@@ -1,0 +1,102 @@
+{
+  "active_policy_cksum": [
+    "4290708925",
+    "7664"
+  ],
+  "artifacts": {
+    "faultctl": {
+      "deployed_cksum": [
+        "796056373",
+        "9632"
+      ],
+      "file": "../artifacts/670923d27f39f554e4032b0fad077683261dc19ce830f43f8da4701844fd929a",
+      "sha256": "670923d27f39f554e4032b0fad077683261dc19ce830f43f8da4701844fd929a"
+    },
+    "gctl": {
+      "deployed_cksum": [
+        "2377918353",
+        "24008"
+      ],
+      "file": "../artifacts/765294d66cca82ac4b4289df176e36a0ced22cb259d7bd800850d4752aeabbd7",
+      "sha256": "765294d66cca82ac4b4289df176e36a0ced22cb259d7bd800850d4752aeabbd7"
+    },
+    "gobs": {
+      "deployed_cksum": [
+        "1976125911",
+        "14712"
+      ],
+      "file": "../artifacts/42fab6ded64d9e5c9b412219bcfb0d874351f1f61c86adfb783bca90f9e43c01",
+      "sha256": "42fab6ded64d9e5c9b412219bcfb0d874351f1f61c86adfb783bca90f9e43c01"
+    },
+    "gplant": {
+      "deployed_cksum": [
+        "4059441831",
+        "24064"
+      ],
+      "file": "../artifacts/dc686da9a45043d0391fc67cfb347dcacae5675e9caff2cca5507342bf673895",
+      "sha256": "dc686da9a45043d0391fc67cfb347dcacae5675e9caff2cca5507342bf673895"
+    },
+    "gproxy": {
+      "deployed_cksum": [
+        "1799490587",
+        "19352"
+      ],
+      "file": "../artifacts/109ed6193b766cfb34b1742cbca5ab7dd70adfc765ae92bafea28ba664744e4a",
+      "sha256": "109ed6193b766cfb34b1742cbca5ab7dd70adfc765ae92bafea28ba664744e4a"
+    },
+    "gsup": {
+      "deployed_cksum": [
+        "1869809166",
+        "37104"
+      ],
+      "file": "../artifacts/6fb310a40a929e7e85a05a3bf9b2242575bddbac895cda67950516ef8b93ab81",
+      "sha256": "6fb310a40a929e7e85a05a3bf9b2242575bddbac895cda67950516ef8b93ab81"
+    },
+    "kernel": {
+      "file": "../artifacts/993aa373a2864749ed6e7bc2ed2a773809e5145f2efa26127c8a6b778c9fde6f",
+      "sha256": "993aa373a2864749ed6e7bc2ed2a773809e5145f2efa26127c8a6b778c9fde6f"
+    },
+    "policy": {
+      "file": "../artifacts/e3c3eca8a8324889498255cd37b964709008ebf2cdefcfb992bb7cd24f448ee0",
+      "sha256": "e3c3eca8a8324889498255cd37b964709008ebf2cdefcfb992bb7cd24f448ee0"
+    },
+    "policy_text": {
+      "file": "../artifacts/645fe4b9fdcc08399e542d2e112b266081b5dc2ec64f857656f9a2c461321715",
+      "sha256": "645fe4b9fdcc08399e542d2e112b266081b5dc2ec64f857656f9a2c461321715"
+    },
+    "scenario": {
+      "file": "../artifacts/66cebefabcb6563a3255bdebbde107892dfdfee889b554f15663245dcde3e051",
+      "sha256": "66cebefabcb6563a3255bdebbde107892dfdfee889b554f15663245dcde3e051"
+    }
+  },
+  "config": "GD",
+  "deployed_cksum": "796056373 9632 /data/guardian/GD/faultctl\n2377918353 24008 /data/guardian/GD/gctl\n1976125911 14712 /data/guardian/GD/gobs\n4059441831 24064 /data/guardian/GD/gplant\n1799490587 19352 /data/guardian/GD/gproxy\n1869809166 37104 /data/guardian/GD/gsup\n",
+  "ended_utc": "2026-12-04T08:39:24.994372+00:00",
+  "fault": {
+    "kind": "ai_hang",
+    "pid": 14082073,
+    "t_ns": 424109014000
+  },
+  "git_dirty": true,
+  "git_sha": "9b4007fd10ca93b6d35be7d026051c73f95755df",
+  "host": "MacBookAir10,1",
+  "image_disk_sha256_before_run": "180ccb629714af66b82a5e045c3df3bbcbcd0327eebf39dba57d093e2094d4c4",
+  "image_mode": "secure",
+  "pids": {
+    "gctl": 13959190,
+    "gobs": 14041112,
+    "gplant": 13918229,
+    "gproxy": 14082073,
+    "gsup": 14000151
+  },
+  "planner": "L0 scripted maneuvers",
+  "plant_hz": 200,
+  "qemu_args": "qemu-system-aarch64 -accel tcg,thread=multi -machine virt-5.2,gic-version=2 -cpu cortex-a57 -smp 1 -m 1024 -drive file=image/secure/disk-qemu,if=none,format=raw,id=drv0 -device virtio-blk-device,drive=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:17000-:7000 -device virtio-net-device,netdev=net0 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-device,rng=rng0 -nographic -serial mon:stdio -pidfile image/.qemu.pid -kernel image/secure/ifs.bin\n",
+  "requested_duration_s": 18,
+  "run_id": "20261204T083853_609133Z_empty_GD",
+  "scenario": "empty",
+  "schema": 2,
+  "seed": 1,
+  "started_utc": "2026-12-04T08:38:53.609734+00:00",
+  "status": "INVALID"
+}

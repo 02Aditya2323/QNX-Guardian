@@ -1,0 +1,10 @@
+-------------------------------------------------
+SECPOL_BLOB_PMR
+user_root_t  crc:4f38830d
+    CHANNEL_CONNECT allow root non-root inherit lock subrange 31-34 (obs_t,ai_t,sup_client_t,sup_admin_t)
+-------------------------------------------------
+SECPOL_BLOB_PMR
+user_root_t  crc:4f38830d
+    CHANNEL_CONNECT allow root non-root inherit lock subrange 31-34 (obs_t,ai_t,sup_client_t,sup_admin_t)
+ai_t  crc:60263045
+    CHANNEL_CONNECT allow root non-root inherit lock subrange 33-33 (sup_client_t)

@@ -1,0 +1,102 @@
+{
+  "active_policy_cksum": [
+    "3890189113",
+    "7616"
+  ],
+  "artifacts": {
+    "gattack": {
+      "deployed_cksum": [
+        "3103246793",
+        "23984"
+      ],
+      "file": "../artifacts/a746b99e3d04be349ae0bd485d000bb2010b5a15019fc289f9c267d84d843b6f",
+      "sha256": "a746b99e3d04be349ae0bd485d000bb2010b5a15019fc289f9c267d84d843b6f"
+    },
+    "gctl": {
+      "deployed_cksum": [
+        "525046877",
+        "28976"
+      ],
+      "file": "../artifacts/3e6a912fcf85a489a51957f0501677a8ff45649244d4003801ac9649a9326cff",
+      "sha256": "3e6a912fcf85a489a51957f0501677a8ff45649244d4003801ac9649a9326cff"
+    },
+    "gobs": {
+      "deployed_cksum": [
+        "2329669855",
+        "23936"
+      ],
+      "file": "../artifacts/5cf085d41facc3ab63f6acb3c3f2d977f4e5b6eb0459f31a9dab82992b52d574",
+      "sha256": "5cf085d41facc3ab63f6acb3c3f2d977f4e5b6eb0459f31a9dab82992b52d574"
+    },
+    "gplant": {
+      "deployed_cksum": [
+        "1406903463",
+        "29072"
+      ],
+      "file": "../artifacts/2914b8b36eb648b3fa005910f2c15d68e07cf737abc08a601d9086e2ea0db170",
+      "sha256": "2914b8b36eb648b3fa005910f2c15d68e07cf737abc08a601d9086e2ea0db170"
+    },
+    "gproxy": {
+      "deployed_cksum": [
+        "22070547",
+        "24512"
+      ],
+      "file": "../artifacts/1479e5e7df41dc854fdc7e2ce412a110afcf913290b20754f20993b8e67e15a1",
+      "sha256": "1479e5e7df41dc854fdc7e2ce412a110afcf913290b20754f20993b8e67e15a1"
+    },
+    "gsup": {
+      "deployed_cksum": [
+        "4136810568",
+        "33632"
+      ],
+      "file": "../artifacts/4eb5a3ff969efa6ea7e49f1630cde932ff35c8c4d0ab8878040c3ad7779d4ead",
+      "sha256": "4eb5a3ff969efa6ea7e49f1630cde932ff35c8c4d0ab8878040c3ad7779d4ead"
+    },
+    "kernel": {
+      "file": "../artifacts/f738cb26aeaaa73212be2aa07cbb87734deb4bedc156d8344e93157fa066a189",
+      "sha256": "f738cb26aeaaa73212be2aa07cbb87734deb4bedc156d8344e93157fa066a189"
+    },
+    "policy": {
+      "file": "../artifacts/76d9cc6d709c77513037abb94335232526045909752c15d5d0946eda0a62a2dc",
+      "sha256": "76d9cc6d709c77513037abb94335232526045909752c15d5d0946eda0a62a2dc"
+    },
+    "policy_text": {
+      "file": "../artifacts/ac98d26e0122c3df209c4d4c65ddd6bb21d241d85ca300e2f973900b0108de8a",
+      "sha256": "ac98d26e0122c3df209c4d4c65ddd6bb21d241d85ca300e2f973900b0108de8a"
+    },
+    "scenario": {
+      "file": "../artifacts/66cebefabcb6563a3255bdebbde107892dfdfee889b554f15663245dcde3e051",
+      "sha256": "66cebefabcb6563a3255bdebbde107892dfdfee889b554f15663245dcde3e051"
+    }
+  },
+  "config": "GD",
+  "deployed_cksum": "3103246793 23984 /data/guardian/GD/gattack\n525046877 28976 /data/guardian/GD/gctl\n2329669855 23936 /data/guardian/GD/gobs\n1406903463 29072 /data/guardian/GD/gplant\n22070547 24512 /data/guardian/GD/gproxy\n4136810568 33632 /data/guardian/GD/gsup\n",
+  "ended_utc": "2026-12-04T07:10:02.911144+00:00",
+  "fault": {
+    "kind": "ai_hang",
+    "pid": 3919892,
+    "t_ns": 297177826000
+  },
+  "git_dirty": true,
+  "git_sha": "9b4007fd10ca93b6d35be7d026051c73f95755df",
+  "host": "MacBookAir10,1",
+  "image_disk_sha256_before_run": "409654fea2a01e42eed46cea707a24142c2037431ea240dc43da6900b39cddc5",
+  "image_mode": "secure",
+  "pids": {
+    "gctl": 3600406,
+    "gobs": 3682328,
+    "gplant": 3559445,
+    "gproxy": 3723289,
+    "gsup": 3641367
+  },
+  "planner": "L0 scripted maneuvers",
+  "plant_hz": 200,
+  "qemu_args": "qemu-system-aarch64 -accel tcg,thread=multi -machine virt-5.2,gic-version=2 -cpu cortex-a57 -smp 1 -m 1024 -drive file=image/secure/disk-qemu,if=none,format=raw,id=drv0 -device virtio-blk-device,drive=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:17000-:7000 -device virtio-net-device,netdev=net0 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-device,rng=rng0 -nographic -serial mon:stdio -pidfile image/.qemu.pid -kernel image/secure/ifs.bin\n",
+  "requested_duration_s": 19.0,
+  "run_id": "20261204T070931_883907Z_empty_GD",
+  "scenario": "empty",
+  "schema": 2,
+  "seed": 1,
+  "started_utc": "2026-12-04T07:09:31.884695+00:00",
+  "status": "PASS"
+}

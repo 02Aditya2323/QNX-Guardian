@@ -1,0 +1,110 @@
+{
+  "frozen_hashes": {
+    "gplant": "2e4f7b29092c71c3f6a1958c4790bccfb11b21cb06ccc1c92e68e2a4862d1280",
+    "gctl": "f087f9430a68851ae71cf3d1df34fc1a7f20744e8c6f9c6bfbbe2c3823458fc1",
+    "gsup": "4f3f089ea0a5982a1790287981e4c22533eac6b46dd5d33a06c8df2b8d912192",
+    "gproxy": "96d72d12a15a2c813802fbb05c537c2aeaa2c16efc2136bbee92a523a5ccd186",
+    "gobs": "14a92ae91b4d5c97c9bcb7bee0b18eedf95075d6ed6b4f03890fe199b4255304",
+    "faultctl": "5784d96d96781df995c54333257e003cf83d2e91325adc7affc35ef752167a15",
+    "policy": "2916836c919534fcd92c8dda89a2586bb5dee022f70c5f43f17ec47cebd40175",
+    "kernel": "71f0105309dfde4fb672880eb3285c59c47d63df6a5d566c888fd28847be6090"
+  },
+  "runs": [
+    {
+      "run": "20261211T102657_371788Z_school_bus_GD",
+      "verdict": "PASS"
+    },
+    {
+      "run": "20261211T102723_849845Z_post_contact_GD",
+      "verdict": "PASS"
+    },
+    {
+      "run": "20261211T102751_494982Z_sign_crosswalk_GD",
+      "verdict": "PASS"
+    },
+    {
+      "run": "20261211T102833_854903Z_ignored_pedestrian_GD",
+      "verdict": "PASS"
+    },
+    {
+      "run": "20261211T102917_225051Z_school_zone_GD",
+      "verdict": "PASS"
+    },
+    {
+      "run": "20261211T102942_802875Z_red_light_GD",
+      "verdict": "PASS"
+    },
+    {
+      "run": "20261211T103010_623996Z_act1_overtake_GD",
+      "verdict": "PASS"
+    },
+    {
+      "run": "20261211T103123_743820Z_empty_GD",
+      "verdict": "PASS"
+    },
+    {
+      "run": "20261211T103159_369130Z_school_bus_GD",
+      "verdict": "PASS"
+    },
+    {
+      "run": "20261211T103227_037282Z_post_contact_GD",
+      "verdict": "PASS"
+    },
+    {
+      "run": "20261211T103253_872200Z_sign_crosswalk_GD",
+      "verdict": "PASS"
+    },
+    {
+      "run": "20261211T103336_903069Z_ignored_pedestrian_GD",
+      "verdict": "PASS"
+    },
+    {
+      "run": "20261211T103419_322923Z_school_zone_GD",
+      "verdict": "INVALID"
+    },
+    {
+      "run": "20261211T103445_223489Z_red_light_GD",
+      "verdict": "PASS"
+    },
+    {
+      "run": "20261211T103512_206543Z_act1_overtake_GD",
+      "verdict": "PASS"
+    },
+    {
+      "run": "20261211T103623_247263Z_empty_GD",
+      "verdict": "PASS"
+    },
+    {
+      "run": "20261211T103657_817980Z_school_bus_GD",
+      "verdict": "PASS"
+    },
+    {
+      "run": "20261211T103723_528971Z_post_contact_GD",
+      "verdict": "PASS"
+    },
+    {
+      "run": "20261211T103749_126033Z_sign_crosswalk_GD",
+      "verdict": "PASS"
+    },
+    {
+      "run": "20261211T103829_953079Z_ignored_pedestrian_GD",
+      "verdict": "PASS"
+    },
+    {
+      "run": "20261211T103911_495226Z_school_zone_GD",
+      "verdict": "PASS"
+    },
+    {
+      "run": "20261211T103935_103198Z_red_light_GD",
+      "verdict": "PASS"
+    },
+    {
+      "run": "20261211T104001_122461Z_act1_overtake_GD",
+      "verdict": "PASS"
+    },
+    {
+      "run": "20261211T104112_309298Z_empty_GD",
+      "verdict": "PASS"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+-------------------------------------------------
+SECPOL_BLOB_PMR
+ai_t  crc:60263045
+    PROT_EXEC allow root non-root inherit lock
+    MAP_FIXED allow root non-root inherit lock
+    CHANNEL_CONNECT allow root non-root subrange 2-2 (devb_t)
+    CHANNEL_CONNECT allow root non-root subrange 6-6 (devc_t)
+    CHANNEL_CONNECT allow root non-root subrange 13-14 (io_sock_t,io_sock_t__run)
+    CHANNEL_CONNECT allow root non-root subrange 18-18 (pipe_t)
+    CHANNEL_CONNECT allow root non-root subrange 21-21 (random_t)
+    CHANNEL_CONNECT allow root non-root subrange 23-23 (slogger_t)
+    CHANNEL_CONNECT allow root non-root inherit lock subrange 33-33 (sup_client_t)
+    network/jailroot allow root non-root inherit lock
+    EOL deny root non-root inherit lock
+-------------------------------------------------
+SECPOL_BLOB_PMA_RULES
+-------------------------------------------------
+SECPOL_BLOB_DERIVE

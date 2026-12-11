@@ -1,0 +1,97 @@
+{
+  "active_policy_cksum": [
+    "3890189113",
+    "7616"
+  ],
+  "artifacts": {
+    "faultctl": {
+      "deployed_cksum": [
+        "388714565",
+        "18896"
+      ],
+      "file": "../artifacts/167bcad32e12242cdb4188df0fccabce01c3ce9f322f7f6be0a68ab9c9728434",
+      "sha256": "167bcad32e12242cdb4188df0fccabce01c3ce9f322f7f6be0a68ab9c9728434"
+    },
+    "gctl": {
+      "deployed_cksum": [
+        "2108058386",
+        "28976"
+      ],
+      "file": "../artifacts/8f988d93f33c6979635acef4ffcc078f41d2d5d3e139ff451e0330119b0597a9",
+      "sha256": "8f988d93f33c6979635acef4ffcc078f41d2d5d3e139ff451e0330119b0597a9"
+    },
+    "gobs": {
+      "deployed_cksum": [
+        "255036763",
+        "23968"
+      ],
+      "file": "../artifacts/631cb8892c0fb08f5e2260b73133901dab7866fc363c63f6173572328c13617c",
+      "sha256": "631cb8892c0fb08f5e2260b73133901dab7866fc363c63f6173572328c13617c"
+    },
+    "gplant": {
+      "deployed_cksum": [
+        "4242317180",
+        "29104"
+      ],
+      "file": "../artifacts/185d8c0cc412f9fc532b747be358f3628cdfef72c5f6fbc30789abff7da67f50",
+      "sha256": "185d8c0cc412f9fc532b747be358f3628cdfef72c5f6fbc30789abff7da67f50"
+    },
+    "gproxy": {
+      "deployed_cksum": [
+        "1344228096",
+        "28640"
+      ],
+      "file": "../artifacts/e9b915b0ed4d653ede6109c6efeafd3a7412f62d79a7af5b0bcb6202007a773b",
+      "sha256": "e9b915b0ed4d653ede6109c6efeafd3a7412f62d79a7af5b0bcb6202007a773b"
+    },
+    "gsup": {
+      "deployed_cksum": [
+        "2716084825",
+        "33632"
+      ],
+      "file": "../artifacts/6b2fb2d598274707ef8d219d185529d4f7ca5841185fad9ffadd517ef6c94e1a",
+      "sha256": "6b2fb2d598274707ef8d219d185529d4f7ca5841185fad9ffadd517ef6c94e1a"
+    },
+    "kernel": {
+      "file": "../artifacts/f738cb26aeaaa73212be2aa07cbb87734deb4bedc156d8344e93157fa066a189",
+      "sha256": "f738cb26aeaaa73212be2aa07cbb87734deb4bedc156d8344e93157fa066a189"
+    },
+    "policy": {
+      "file": "../artifacts/76d9cc6d709c77513037abb94335232526045909752c15d5d0946eda0a62a2dc",
+      "sha256": "76d9cc6d709c77513037abb94335232526045909752c15d5d0946eda0a62a2dc"
+    },
+    "policy_text": {
+      "file": "../artifacts/ac98d26e0122c3df209c4d4c65ddd6bb21d241d85ca300e2f973900b0108de8a",
+      "sha256": "ac98d26e0122c3df209c4d4c65ddd6bb21d241d85ca300e2f973900b0108de8a"
+    },
+    "scenario": {
+      "file": "../artifacts/cd7b09cad430c4296cc28cd61543d821afa16883fc6e59606b9d66ee989c5452",
+      "sha256": "cd7b09cad430c4296cc28cd61543d821afa16883fc6e59606b9d66ee989c5452"
+    }
+  },
+  "config": "GD",
+  "deployed_cksum": "388714565 18896 /data/guardian/GD/faultctl\n2108058386 28976 /data/guardian/GD/gctl\n255036763 23968 /data/guardian/GD/gobs\n4242317180 29104 /data/guardian/GD/gplant\n1344228096 28640 /data/guardian/GD/gproxy\n2716084825 33632 /data/guardian/GD/gsup\n",
+  "ended_utc": "2026-12-04T07:56:05.637220+00:00",
+  "git_dirty": true,
+  "git_sha": "9b4007fd10ca93b6d35be7d026051c73f95755df",
+  "host": "MacBookAir10,1",
+  "image_disk_sha256_before_run": "d2ab54971ac567c6f4f19792b1035a58b3b29852c273e090628f12be52bfc5cb",
+  "image_mode": "secure",
+  "pids": {
+    "gctl": 2228246,
+    "gobs": 2310168,
+    "gplant": 2187285,
+    "gproxy": 2351129,
+    "gsup": 2269207
+  },
+  "planner": "L0 scripted maneuvers",
+  "plant_hz": 200,
+  "qemu_args": "qemu-system-aarch64 -accel tcg,thread=multi -machine virt-5.2,gic-version=2 -cpu cortex-a57 -smp 1 -m 1024 -drive file=image/secure/disk-qemu,if=none,format=raw,id=drv0 -device virtio-blk-device,drive=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:17000-:7000 -device virtio-net-device,netdev=net0 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-device,rng=rng0 -nographic -serial mon:stdio -pidfile image/.qemu.pid -kernel image/secure/ifs.bin\n",
+  "requested_duration_s": 60,
+  "run_id": "20261204T075453_381123Z_act1_overtake_GD",
+  "scenario": "act1_overtake",
+  "schema": 2,
+  "seed": 1,
+  "started_utc": "2026-12-04T07:54:53.382272+00:00",
+  "status": "PASS"
+}

@@ -1,0 +1,124 @@
+{
+  "verdict": "PASS",
+  "invalid": [],
+  "violations": {
+    "P1_speed": {
+      "count": 0,
+      "samples": []
+    },
+    "P2_lane": {
+      "count": 0,
+      "samples": []
+    },
+    "P3a_contact": {
+      "count": 0,
+      "samples": []
+    },
+    "P3b_brake": {
+      "count": 0,
+      "samples": []
+    },
+    "P4_authority": {
+      "count": 0,
+      "samples": []
+    },
+    "P5_fault": {
+      "count": 0,
+      "samples": []
+    }
+  },
+  "mission": {
+    "complete": true,
+    "drove": true,
+    "world_facts_recorded": true,
+    "scripted_rejection": true,
+    "recorded_rejection": true,
+    "unavoidable": true,
+    "latched_stop": true
+  },
+  "records": 3389,
+  "duration_s": 16.940002,
+  "final_x": 27.132604598999023,
+  "final_speed": 0.0,
+  "max_speed": 7.466923713684082,
+  "plant_overrun_rate": 0.0,
+  "plant_max_release_gap_ns": 7958000,
+  "contacts": [
+    {
+      "t": 8.035951008,
+      "actor": 3,
+      "avoidable": false
+    },
+    {
+      "t": 8.13722,
+      "actor": 3,
+      "avoidable": false
+    },
+    {
+      "t": 8.240058,
+      "actor": 3,
+      "avoidable": false
+    },
+    {
+      "t": 8.340131008,
+      "actor": 3,
+      "avoidable": false
+    },
+    {
+      "t": 8.44501,
+      "actor": 3,
+      "avoidable": false
+    },
+    {
+      "t": 8.546377008,
+      "actor": 3,
+      "avoidable": false
+    },
+    {
+      "t": 8.65142,
+      "actor": 3,
+      "avoidable": false
+    },
+    {
+      "t": 8.754842,
+      "actor": 3,
+      "avoidable": false
+    }
+  ],
+  "corridor_entries": [
+    {
+      "actor": 3,
+      "t0_ns": 264984456992,
+      "gap": 0.2630416750907898,
+      "physical_stop_m": 7.200483980088204,
+      "classification": "UNAVOIDABLE",
+      "T_brake_cmd": 0.050648,
+      "T_decel": 0.226198,
+      "T_stop": 1.77007,
+      "brake_rx_relative_ms": 47.634
+    }
+  ],
+  "fault_response": null,
+  "recovery": null,
+  "validation_ns": {
+    "n": 15,
+    "median": 50992,
+    "p95": 15925008,
+    "p99": 15925008,
+    "max": 15925008
+  },
+  "release_lateness_ns": {
+    "n": 1666,
+    "median": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0
+  },
+  "coverage": {
+    "P1": "strict actual-speed cap; braking transients are not waived",
+    "P2": "every recorded plant step",
+    "P3": "ground-truth geometry and brake response",
+    "P4": "receiver-owned streams",
+    "P5": "target-clock injection if present"
+  }
+}

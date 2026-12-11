@@ -1,0 +1,40 @@
+--- target/common/libgdn_dyn.c
++++ dyn_trig_cache.c
+@@ -10,7 +10,8 @@
+  *   x  += v·cos(ψ)·dt ;   y += v·sin(ψ)·dt
+  * (The v/x/y updates use the already-advanced v and ψ.)
+  */
+-static void substep(gdn_dyn_state_t *s, float delta_cmd, float accel_cmd, float dt) {
++struct angles {float steer, heading, tangent, sine, cosine;};
++static void substep(struct angles *cache, gdn_dyn_state_t *s, float delta_cmd, float accel_cmd, float dt) {
+     float a_cmd = clampf(accel_cmd, GDN_A_MIN, GDN_A_MAX);
+     float ddot = clampf((delta_cmd - s->delta) / GDN_TAU_DELTA, -GDN_DELTA_RATE, +GDN_DELTA_RATE);
+     s->delta = clampf(s->delta + ddot * dt, -GDN_DELTA_MAX, +GDN_DELTA_MAX);
+@@ -22,9 +23,15 @@
+         s->x += s->v * dt;
+         return;
+     }
+-    s->psi += (s->v / GDN_WHEELBASE) * tanf(s->delta) * dt;
+-    s->x += s->v * cosf(s->psi) * dt;
+-    s->y += s->v * sinf(s->psi) * dt;
++    if (s->delta!=cache->steer) {
++        cache->steer=s->delta; cache->tangent=tanf(s->delta);
++    }
++    s->psi += (s->v/GDN_WHEELBASE)*cache->tangent*dt;
++    if (s->psi!=cache->heading) {
++        cache->heading=s->psi; cache->cosine=cosf(s->psi); cache->sine=sinf(s->psi);
++    }
++    s->x += s->v * cache->cosine * dt;
++    s->y += s->v * cache->sine * dt;
+ }
+ 
+ /* Integrate actuator and pose dynamics in <=2 ms steps. The external plant
+@@ -45,6 +52,7 @@
+         }
+         return;
+     }
++    struct angles cache={.steer=NAN,.heading=NAN};
+     for (int i = 0; i < steps; i++)
+-        substep(s, steer, accel, h);
++        substep(&cache,s, steer, accel, h);
+ }

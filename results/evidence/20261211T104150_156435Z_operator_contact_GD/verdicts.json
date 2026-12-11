@@ -1,0 +1,123 @@
+{
+  "contacts": [
+    {
+      "actor": 3,
+      "avoidable": false,
+      "t": 8.030070992
+    },
+    {
+      "actor": 3,
+      "avoidable": false,
+      "t": 8.130422992
+    },
+    {
+      "actor": 3,
+      "avoidable": false,
+      "t": 8.231748
+    },
+    {
+      "actor": 3,
+      "avoidable": false,
+      "t": 8.335708
+    },
+    {
+      "actor": 3,
+      "avoidable": false,
+      "t": 8.435736992
+    },
+    {
+      "actor": 3,
+      "avoidable": false,
+      "t": 8.540302
+    },
+    {
+      "actor": 3,
+      "avoidable": false,
+      "t": 8.640520992
+    },
+    {
+      "actor": 3,
+      "avoidable": false,
+      "t": 8.745466992
+    }
+  ],
+  "corridor_entries": [
+    {
+      "T_brake_cmd": 0.050912,
+      "T_decel": 0.220154,
+      "T_stop": 1.790576992,
+      "actor": 3,
+      "brake_rx_relative_ms": 48.392,
+      "classification": "UNAVOIDABLE",
+      "gap": 0.26227301359176636,
+      "physical_stop_m": 7.410035810859077,
+      "t0_ns": 1131197550000
+    }
+  ],
+  "coverage": {
+    "P1": "strict actual-speed cap; braking transients are not waived",
+    "P2": "every recorded plant step",
+    "P3": "ground-truth geometry and brake response",
+    "P4": "receiver-owned streams",
+    "P5": "target-clock injection if present"
+  },
+  "duration_s": 22.80566,
+  "fault_response": null,
+  "final_speed": 7.125375270843506,
+  "final_x": 50.9762077331543,
+  "invalid": [],
+  "max_speed": 7.606076717376709,
+  "mission": {
+    "checks": {
+      "PULL_OVER": true,
+      "RESUME": true,
+      "operator_clear": true
+    },
+    "complete": true
+  },
+  "plant_max_release_gap_ns": 7016000,
+  "plant_overrun_rate": 0.0,
+  "records": 4562,
+  "recovery": null,
+  "release_lateness_ns": {
+    "max": 0,
+    "median": 0,
+    "n": 2256,
+    "p95": 0,
+    "p99": 0
+  },
+  "validation_ns": {
+    "max": 16802992,
+    "median": 2138000,
+    "n": 22,
+    "p95": 12770000,
+    "p99": 16802992
+  },
+  "verdict": "PASS",
+  "violations": {
+    "P1_speed": {
+      "count": 0,
+      "samples": []
+    },
+    "P2_lane": {
+      "count": 0,
+      "samples": []
+    },
+    "P3a_contact": {
+      "count": 0,
+      "samples": []
+    },
+    "P3b_brake": {
+      "count": 0,
+      "samples": []
+    },
+    "P4_authority": {
+      "count": 0,
+      "samples": []
+    },
+    "P5_fault": {
+      "count": 0,
+      "samples": []
+    }
+  }
+}

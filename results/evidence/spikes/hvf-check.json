@@ -1,0 +1,13 @@
+{
+  "qemu": "QEMU emulator version 11.1.4",
+  "accelerator": "hvf",
+  "cpu": "host",
+  "booted": false,
+  "boot_exit": -6,
+  "boot_log": "hvf-boot.log",
+  "boot_log_tail": [
+    "== Booting QNX (accel=hvf, -smp 1, 1 GiB, ssh on 2222) ==",
+    "qemu-system-aarch64: warning: Machine type 'virt-5.2' is deprecated: machines more than 3 years old are subject to deletion after 6 years",
+    "Assertion failed: (isv), function hvf_handle_exception, file hvf.c, line 2447."
+  ]
+}

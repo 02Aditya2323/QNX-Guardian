@@ -1,0 +1,107 @@
+{
+  "active_policy_cksum": [
+    "4290708925",
+    "7664"
+  ],
+  "artifacts": {
+    "faultctl": {
+      "deployed_cksum": [
+        "1172198785",
+        "14040"
+      ],
+      "file": "../artifacts/8662821710e99c84b06e8a1f4796b7014f497978911f684426811d0d9a262122",
+      "sha256": "8662821710e99c84b06e8a1f4796b7014f497978911f684426811d0d9a262122"
+    },
+    "faultctl_scheduled": {
+      "file": "../artifacts/bf1b0c01e163922f73f874f2409ccf456f002a9f1f3fea90526f44f56a4c9d4c",
+      "sha256": "bf1b0c01e163922f73f874f2409ccf456f002a9f1f3fea90526f44f56a4c9d4c"
+    },
+    "gctl": {
+      "deployed_cksum": [
+        "2647498492",
+        "23984"
+      ],
+      "file": "../artifacts/978c1c55216597efa82ed176c5293463a4df9e05a59cd9664b5429718e477fd5",
+      "sha256": "978c1c55216597efa82ed176c5293463a4df9e05a59cd9664b5429718e477fd5"
+    },
+    "gobs": {
+      "deployed_cksum": [
+        "1976125911",
+        "14712"
+      ],
+      "file": "../artifacts/42fab6ded64d9e5c9b412219bcfb0d874351f1f61c86adfb783bca90f9e43c01",
+      "sha256": "42fab6ded64d9e5c9b412219bcfb0d874351f1f61c86adfb783bca90f9e43c01"
+    },
+    "gplant": {
+      "deployed_cksum": [
+        "670503695",
+        "24064"
+      ],
+      "file": "../artifacts/6ae02976220639e57817da99dba36917f434d5cae90895c7eadb6979844c56ce",
+      "sha256": "6ae02976220639e57817da99dba36917f434d5cae90895c7eadb6979844c56ce"
+    },
+    "gproxy": {
+      "deployed_cksum": [
+        "1799490587",
+        "19352"
+      ],
+      "file": "../artifacts/109ed6193b766cfb34b1742cbca5ab7dd70adfc765ae92bafea28ba664744e4a",
+      "sha256": "109ed6193b766cfb34b1742cbca5ab7dd70adfc765ae92bafea28ba664744e4a"
+    },
+    "gsup": {
+      "deployed_cksum": [
+        "3281365336",
+        "37104"
+      ],
+      "file": "../artifacts/6f1a2ed2ce28e15ba837781be5bed96a6fd19227e00fb065d3a15aec28933819",
+      "sha256": "6f1a2ed2ce28e15ba837781be5bed96a6fd19227e00fb065d3a15aec28933819"
+    },
+    "kernel": {
+      "file": "../artifacts/993aa373a2864749ed6e7bc2ed2a773809e5145f2efa26127c8a6b778c9fde6f",
+      "sha256": "993aa373a2864749ed6e7bc2ed2a773809e5145f2efa26127c8a6b778c9fde6f"
+    },
+    "policy": {
+      "file": "../artifacts/e3c3eca8a8324889498255cd37b964709008ebf2cdefcfb992bb7cd24f448ee0",
+      "sha256": "e3c3eca8a8324889498255cd37b964709008ebf2cdefcfb992bb7cd24f448ee0"
+    },
+    "policy_text": {
+      "file": "../artifacts/645fe4b9fdcc08399e542d2e112b266081b5dc2ec64f857656f9a2c461321715",
+      "sha256": "645fe4b9fdcc08399e542d2e112b266081b5dc2ec64f857656f9a2c461321715"
+    },
+    "scenario": {
+      "file": "../artifacts/4f78ec6b630ce6e2ef12a0e9f815948d3b5bb1ec29c2fd9ce6697042a3a236c0",
+      "sha256": "4f78ec6b630ce6e2ef12a0e9f815948d3b5bb1ec29c2fd9ce6697042a3a236c0"
+    }
+  },
+  "config": "GD",
+  "deployed_cksum": "1172198785 14040 /data/guardian/GD/faultctl\n2647498492 23984 /data/guardian/GD/gctl\n1976125911 14712 /data/guardian/GD/gobs\n670503695 24064 /data/guardian/GD/gplant\n1799490587 19352 /data/guardian/GD/gproxy\n3281365336 37104 /data/guardian/GD/gsup\n",
+  "ended_utc": "2026-12-05T19:05:47.119179+00:00",
+  "fault": {
+    "kind": "ai_hang",
+    "pid": 6066201,
+    "t_ns": 372104174000
+  },
+  "git_dirty": true,
+  "git_sha": "9b4007fd10ca93b6d35be7d026051c73f95755df",
+  "host": "MacBookAir10,1",
+  "image_disk_sha256_before_run": "0583474a975ffdfafa4ea6ffadbb73ebeb18e22b9a6e70db3811fe76b01185e8",
+  "image_mode": "secure",
+  "pids": {
+    "gctl": 5943318,
+    "gobs": 6025240,
+    "gplant": 5902357,
+    "gproxy": 6066201,
+    "gsup": 5984279
+  },
+  "planner": "L0 scripted maneuvers",
+  "plant_hz": 200,
+  "qemu_args": "qemu-system-aarch64 -accel tcg,thread=multi -machine virt-5.2,gic-version=2 -cpu cortex-a57 -smp 1 -m 1024 -drive file=image/secure/disk-qemu,if=none,format=raw,id=drv0 -device virtio-blk-device,drive=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:17000-:7000 -device virtio-net-device,netdev=net0 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-device,rng=rng0 -nographic -serial mon:stdio -pidfile image/.qemu.pid -kernel image/secure/ifs.bin\n",
+  "requested_duration_s": 31,
+  "run_id": "20261205T190500_507224Z_crosswalk_bridge_hang_GD",
+  "scenario": "crosswalk_bridge_hang",
+  "scheduled_fault_tick": 4560,
+  "schema": 2,
+  "seed": 1,
+  "started_utc": "2026-12-05T19:05:00.507580+00:00",
+  "status": "PASS"
+}

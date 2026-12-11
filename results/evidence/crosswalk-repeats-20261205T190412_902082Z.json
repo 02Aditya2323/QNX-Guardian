@@ -1,0 +1,48 @@
+[
+  {
+    "scenario": "crosswalk_bridge_hang",
+    "trial": 1,
+    "verdict": "INVALID",
+    "run_id": "20261205T190412_904921Z_crosswalk_bridge_hang_GD",
+    "issues": [
+      "I1: plant overrun rate exceeds 1%"
+    ],
+    "plant_overrun_rate": 0.021951943043607237
+  },
+  {
+    "scenario": "crosswalk_bridge_hang",
+    "trial": 2,
+    "verdict": "PASS",
+    "run_id": "20261205T190500_507224Z_crosswalk_bridge_hang_GD",
+    "issues": [],
+    "plant_overrun_rate": 0.005756457564575645,
+    "overlap": {
+      "entry_after_suspension_ms": 174.780992,
+      "supervisor_stop_reason": 7,
+      "supervisor_stop_after_suspension_ms": 68.542992,
+      "entry_to_brake_ms": 0.0,
+      "entry_gap_m": 2.796275317668915,
+      "physical_stop_m": 0.7707159939160472,
+      "envelope_stop_without_contact": true,
+      "passed": true
+    }
+  },
+  {
+    "scenario": "crosswalk_bridge_hang",
+    "trial": 3,
+    "verdict": "PASS",
+    "run_id": "20261205T190547_316681Z_crosswalk_bridge_hang_GD",
+    "issues": [],
+    "plant_overrun_rate": 0.002805256164181308,
+    "overlap": {
+      "entry_after_suspension_ms": 172.67,
+      "supervisor_stop_reason": 7,
+      "supervisor_stop_after_suspension_ms": 56.068,
+      "entry_to_brake_ms": 0.0,
+      "entry_gap_m": 3.0718414187431335,
+      "physical_stop_m": 0.758783625243154,
+      "envelope_stop_without_contact": true,
+      "passed": true
+    }
+  }
+]

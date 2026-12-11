@@ -1,0 +1,17 @@
+{
+  "T1": {
+    "error_m": 0.00040890000811089067,
+    "tolerance_m": 0.01,
+    "passed": true
+  },
+  "T2": {
+    "error_m": 0.022100642805599636,
+    "tolerance_m": 0.05,
+    "passed": true
+  },
+  "T3": {
+    "error_m": 0.01759483180741661,
+    "tolerance_m": 0.1,
+    "passed": true
+  }
+}

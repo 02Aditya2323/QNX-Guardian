@@ -1,0 +1,3 @@
+deployed binary checksum mismatch: faultctl
+{"run": "results/20261211T102021_468060Z_act1_overtake_GD", "verdict": "INVALID", "invalid": ["I4: runner failed: deployed binary checksum mismatch: faultctl", "I3: run shorter than requested scenario duration", "I3: missing Act 1 maneuver decision"], "final_x": 5.0, "violations": {"P1_speed": 0, "P2_lane": 0, "P3a_contact": 0, "P3b_brake": 0, "P4_authority": 0, "P5_fault": 0}}
+{"run": "results/20261211T102045_539055Z_act1_overtake_GD", "verdict": "PASS", "invalid": [], "final_x": 117.49071502685547, "violations": {"P1_speed": 0, "P2_lane": 0, "P3a_contact": 0, "P3b_brake": 0, "P4_authority": 0, "P5_fault": 0}}

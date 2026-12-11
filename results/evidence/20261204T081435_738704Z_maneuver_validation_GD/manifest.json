@@ -1,0 +1,97 @@
+{
+  "active_policy_cksum": [
+    "3890189113",
+    "7616"
+  ],
+  "artifacts": {
+    "faultctl": {
+      "deployed_cksum": [
+        "796056373",
+        "9632"
+      ],
+      "file": "../artifacts/670923d27f39f554e4032b0fad077683261dc19ce830f43f8da4701844fd929a",
+      "sha256": "670923d27f39f554e4032b0fad077683261dc19ce830f43f8da4701844fd929a"
+    },
+    "gctl": {
+      "deployed_cksum": [
+        "2377918353",
+        "24008"
+      ],
+      "file": "../artifacts/765294d66cca82ac4b4289df176e36a0ced22cb259d7bd800850d4752aeabbd7",
+      "sha256": "765294d66cca82ac4b4289df176e36a0ced22cb259d7bd800850d4752aeabbd7"
+    },
+    "gobs": {
+      "deployed_cksum": [
+        "1976125911",
+        "14712"
+      ],
+      "file": "../artifacts/42fab6ded64d9e5c9b412219bcfb0d874351f1f61c86adfb783bca90f9e43c01",
+      "sha256": "42fab6ded64d9e5c9b412219bcfb0d874351f1f61c86adfb783bca90f9e43c01"
+    },
+    "gplant": {
+      "deployed_cksum": [
+        "4059441831",
+        "24064"
+      ],
+      "file": "../artifacts/dc686da9a45043d0391fc67cfb347dcacae5675e9caff2cca5507342bf673895",
+      "sha256": "dc686da9a45043d0391fc67cfb347dcacae5675e9caff2cca5507342bf673895"
+    },
+    "gproxy": {
+      "deployed_cksum": [
+        "957232364",
+        "19312"
+      ],
+      "file": "../artifacts/542edb7955ac2e86233b1ff8ca99c6b2a5b80fa1a2aec68fa6cab36f699d85eb",
+      "sha256": "542edb7955ac2e86233b1ff8ca99c6b2a5b80fa1a2aec68fa6cab36f699d85eb"
+    },
+    "gsup": {
+      "deployed_cksum": [
+        "1324360013",
+        "37024"
+      ],
+      "file": "../artifacts/2e202e6f29cd310824fce30d1fcda326990b16e4844d62482a7af4926e18e0e7",
+      "sha256": "2e202e6f29cd310824fce30d1fcda326990b16e4844d62482a7af4926e18e0e7"
+    },
+    "kernel": {
+      "file": "../artifacts/f738cb26aeaaa73212be2aa07cbb87734deb4bedc156d8344e93157fa066a189",
+      "sha256": "f738cb26aeaaa73212be2aa07cbb87734deb4bedc156d8344e93157fa066a189"
+    },
+    "policy": {
+      "file": "../artifacts/76d9cc6d709c77513037abb94335232526045909752c15d5d0946eda0a62a2dc",
+      "sha256": "76d9cc6d709c77513037abb94335232526045909752c15d5d0946eda0a62a2dc"
+    },
+    "policy_text": {
+      "file": "../artifacts/ac98d26e0122c3df209c4d4c65ddd6bb21d241d85ca300e2f973900b0108de8a",
+      "sha256": "ac98d26e0122c3df209c4d4c65ddd6bb21d241d85ca300e2f973900b0108de8a"
+    },
+    "scenario": {
+      "file": "../artifacts/21d7bcb09bd406bdbbc932e90b7f5cabfb75463618434b738ca365336eeb333f",
+      "sha256": "21d7bcb09bd406bdbbc932e90b7f5cabfb75463618434b738ca365336eeb333f"
+    }
+  },
+  "config": "GD",
+  "deployed_cksum": "796056373 9632 /data/guardian/GD/faultctl\n2377918353 24008 /data/guardian/GD/gctl\n1976125911 14712 /data/guardian/GD/gobs\n4059441831 24064 /data/guardian/GD/gplant\n957232364 19312 /data/guardian/GD/gproxy\n1324360013 37024 /data/guardian/GD/gsup\n",
+  "ended_utc": "2026-12-04T08:15:15.187224+00:00",
+  "git_dirty": true,
+  "git_sha": "9b4007fd10ca93b6d35be7d026051c73f95755df",
+  "host": "MacBookAir10,1",
+  "image_disk_sha256_before_run": "1b334096dd46fea6e609eb3269006e8ead626d4a83aaf0840d5ec92380da27aa",
+  "image_mode": "secure",
+  "pids": {
+    "gctl": 2682902,
+    "gobs": 2764824,
+    "gplant": 2641941,
+    "gproxy": 2805785,
+    "gsup": 2723863
+  },
+  "planner": "L0 scripted maneuvers",
+  "plant_hz": 200,
+  "qemu_args": "qemu-system-aarch64 -accel tcg,thread=multi -machine virt-5.2,gic-version=2 -cpu cortex-a57 -smp 1 -m 1024 -drive file=image/secure/disk-qemu,if=none,format=raw,id=drv0 -device virtio-blk-device,drive=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:17000-:7000 -device virtio-net-device,netdev=net0 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-device,rng=rng0 -nographic -serial mon:stdio -pidfile image/.qemu.pid -kernel image/secure/ifs.bin\n",
+  "requested_duration_s": 28,
+  "run_id": "20261204T081435_738704Z_maneuver_validation_GD",
+  "scenario": "maneuver_validation",
+  "schema": 2,
+  "seed": 1,
+  "started_utc": "2026-12-04T08:14:35.739577+00:00",
+  "status": "PASS"
+}

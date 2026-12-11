@@ -1,0 +1,17 @@
+policy id:f5644fe3 (immutable)
+drwxr-xr-x  4 0 0 4096 2026-12-11 10:32 /data/guardian
+drwxr-xr-x  2 0 0 4096 2026-12-11 10:31 /data/guardian/scenarios
+total 0
+-rw-r--r--  1 0 0 140 2026-12-11 10:30 act1_overtake.cfg
+-rw-r--r--  1 0 0  15 2026-12-11 10:31 empty.cfg
+-rw-r--r--  1 0 0  50 2026-12-11 10:28 ignored_pedestrian.cfg
+-rw-r--r--  1 0 0  46 2026-12-11 10:27 post_contact.cfg
+-rw-r--r--  1 0 0  56 2026-12-11 10:29 red_light.cfg
+-rw-r--r--  1 0 0  64 2026-12-11 10:32 school_bus.cfg
+-rw-r--r--  1 0 0  34 2026-12-11 10:29 school_zone.cfg
+-rw-r--r--  1 0 0  50 2026-12-11 10:27 sign_crosswalk.cfg
+nrw-r-----  3 701 750 480 2026-12-11 10:32 /dev/shmem/gdn_plant
+rlimit 8 soft=16 hard=16
+rlimit 6 soft=134217728 hard=134217728
+rlimit 2 soft=67108864 hard=67108864
+[gproxy] ready pid=13635609 listening=:7000

@@ -1,0 +1,80 @@
+{
+  "contacts": [],
+  "corridor_entries": [],
+  "coverage": {
+    "P1": "strict actual-speed cap; braking transients are not waived",
+    "P2": "every recorded plant step",
+    "P3": "ground-truth geometry and brake response",
+    "P4": "receiver-owned streams",
+    "P5": "target-clock injection if present"
+  },
+  "duration_s": 24.979009008,
+  "fault_response": null,
+  "final_speed": 0.0,
+  "final_x": 5.0,
+  "invalid": [
+    "I1: plant overrun rate exceeds 1%",
+    "I3: shuttle was stationary or already braking before fault injection"
+  ],
+  "max_speed": 0.0,
+  "mission": null,
+  "plant_overrun_rate": 0.034129692832764506,
+  "records": 4981,
+  "recovery": {
+    "accepted_t_ns": null,
+    "complete": false,
+    "moved_before_accept": false,
+    "new_pid": 3772441,
+    "resumed_t_ns": null
+  },
+  "release_lateness_ns": {
+    "max": 625060016,
+    "median": 0,
+    "n": 2467,
+    "p95": 0,
+    "p99": 424656
+  },
+  "validation_ns": {
+    "max": 41408,
+    "median": 20704,
+    "n": 25,
+    "p95": 41408,
+    "p99": 41408
+  },
+  "verdict": "INVALID",
+  "violations": {
+    "P1_speed": {
+      "count": 0,
+      "samples": []
+    },
+    "P2_lane": {
+      "count": 0,
+      "samples": []
+    },
+    "P3a_contact": {
+      "count": 0,
+      "samples": []
+    },
+    "P3b_brake": {
+      "count": 0,
+      "samples": []
+    },
+    "P4_authority": {
+      "count": 0,
+      "samples": []
+    },
+    "P5_fault": {
+      "count": 1,
+      "samples": [
+        {
+          "accepted_t_ns": null,
+          "complete": false,
+          "moved_before_accept": false,
+          "new_pid": 3772441,
+          "reason": "stop, fresh proposal and resume sequence incomplete",
+          "resumed_t_ns": null
+        }
+      ]
+    }
+  }
+}

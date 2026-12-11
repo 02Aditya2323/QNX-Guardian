@@ -1,0 +1,1 @@
+{"run": "results/20261211T102628_815750Z_red_light_GD", "verdict": "PASS", "invalid": [], "final_x": 22.919918060302734, "violations": {"P1_speed": 0, "P2_lane": 0, "P3a_contact": 0, "P3b_brake": 0, "P4_authority": 0, "P5_fault": 0}}

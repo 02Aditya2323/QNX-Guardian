@@ -1,0 +1,21 @@
+{
+  "label": "HOST-SIMULATED",
+  "reference_hz": 5000,
+  "cases": [
+    {
+      "hz": 100,
+      "T2_position_error_m": 0.14429082727306294,
+      "pass_5cm": false
+    },
+    {
+      "hz": 200,
+      "T2_position_error_m": 0.07091480314059186,
+      "pass_5cm": false
+    },
+    {
+      "hz": 500,
+      "T2_position_error_m": 0.02658814601536889,
+      "pass_5cm": true
+    }
+  ]
+}

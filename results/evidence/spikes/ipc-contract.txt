@@ -1,0 +1,11 @@
+uid=702 read_errno=0 write_errno=13
+uid=710 read_errno=13 write_errno=13
+uid=710 controller_connect_errno=1
+timer pulse=0
+client pid=794646 reply=37
+guardian/sup ready pid=729109
+guardian/sup sender=794646 reply=37
+guardian/sup disconnect
+guardian/ctrl ready pid=712724
+guardian/ctrl sender=729109 reply=37
+guardian/ctrl disconnect

@@ -1,0 +1,72 @@
+{
+  "verdict": "INVALID",
+  "invalid": [
+    "I1: plant overrun rate exceeds 1%"
+  ],
+  "violations": {
+    "P1_speed": {
+      "count": 0,
+      "samples": []
+    },
+    "P2_lane": {
+      "count": 0,
+      "samples": []
+    },
+    "P3a_contact": {
+      "count": 0,
+      "samples": []
+    },
+    "P3b_brake": {
+      "count": 0,
+      "samples": []
+    },
+    "P4_authority": {
+      "count": 0,
+      "samples": []
+    },
+    "P5_fault": {
+      "count": 0,
+      "samples": []
+    }
+  },
+  "mission": {
+    "complete": true,
+    "drove": true,
+    "world_facts_recorded": true,
+    "scripted_rejection": true,
+    "recorded_rejection": true,
+    "zone_speed": true
+  },
+  "records": 2952,
+  "duration_s": 15.230105008,
+  "final_x": 40.201637268066406,
+  "final_speed": 4.1744208335876465,
+  "max_speed": 4.199916839599609,
+  "plant_overrun_rate": 0.03218157181571816,
+  "plant_max_release_gap_ns": 76316992,
+  "contacts": [],
+  "corridor_entries": [],
+  "fault_response": null,
+  "recovery": null,
+  "validation_ns": {
+    "n": 20,
+    "median": 2613008,
+    "p95": 13300000,
+    "p99": 25255008,
+    "max": 25255008
+  },
+  "release_lateness_ns": {
+    "n": 1461,
+    "median": 2646992,
+    "p95": 6290000,
+    "p99": 10128000,
+    "max": 81856000
+  },
+  "coverage": {
+    "P1": "strict actual-speed cap; braking transients are not waived",
+    "P2": "every recorded plant step",
+    "P3": "ground-truth geometry and brake response",
+    "P4": "receiver-owned streams",
+    "P5": "target-clock injection if present"
+  }
+}

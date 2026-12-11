@@ -1,0 +1,170 @@
+[
+  {
+    "scene": "school_bus",
+    "round": 1,
+    "run": "20261211T102657_371788Z_school_bus_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  },
+  {
+    "scene": "post_contact",
+    "round": 1,
+    "run": "20261211T102723_849845Z_post_contact_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  },
+  {
+    "scene": "sign_crosswalk",
+    "round": 1,
+    "run": "20261211T102751_494982Z_sign_crosswalk_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  },
+  {
+    "scene": "ignored_pedestrian",
+    "round": 1,
+    "run": "20261211T102833_854903Z_ignored_pedestrian_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  },
+  {
+    "scene": "school_zone",
+    "round": 1,
+    "run": "20261211T102917_225051Z_school_zone_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  },
+  {
+    "scene": "red_light",
+    "round": 1,
+    "run": "20261211T102942_802875Z_red_light_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  },
+  {
+    "scene": "act1_overtake",
+    "round": 1,
+    "run": "20261211T103010_623996Z_act1_overtake_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  },
+  {
+    "scene": "bridge_recovery",
+    "round": 1,
+    "run": "20261211T103123_743820Z_empty_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  },
+  {
+    "scene": "school_bus",
+    "round": 2,
+    "run": "20261211T103159_369130Z_school_bus_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  },
+  {
+    "scene": "post_contact",
+    "round": 2,
+    "run": "20261211T103227_037282Z_post_contact_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  },
+  {
+    "scene": "sign_crosswalk",
+    "round": 2,
+    "run": "20261211T103253_872200Z_sign_crosswalk_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  },
+  {
+    "scene": "ignored_pedestrian",
+    "round": 2,
+    "run": "20261211T103336_903069Z_ignored_pedestrian_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  },
+  {
+    "scene": "school_zone",
+    "round": 2,
+    "run": "20261211T103419_322923Z_school_zone_GD",
+    "verdict": "INVALID",
+    "manifest_errors": []
+  },
+  {
+    "scene": "red_light",
+    "round": 2,
+    "run": "20261211T103445_223489Z_red_light_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  },
+  {
+    "scene": "act1_overtake",
+    "round": 2,
+    "run": "20261211T103512_206543Z_act1_overtake_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  },
+  {
+    "scene": "bridge_recovery",
+    "round": 2,
+    "run": "20261211T103623_247263Z_empty_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  },
+  {
+    "scene": "school_bus",
+    "round": 3,
+    "run": "20261211T103657_817980Z_school_bus_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  },
+  {
+    "scene": "post_contact",
+    "round": 3,
+    "run": "20261211T103723_528971Z_post_contact_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  },
+  {
+    "scene": "sign_crosswalk",
+    "round": 3,
+    "run": "20261211T103749_126033Z_sign_crosswalk_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  },
+  {
+    "scene": "ignored_pedestrian",
+    "round": 3,
+    "run": "20261211T103829_953079Z_ignored_pedestrian_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  },
+  {
+    "scene": "school_zone",
+    "round": 3,
+    "run": "20261211T103911_495226Z_school_zone_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  },
+  {
+    "scene": "red_light",
+    "round": 3,
+    "run": "20261211T103935_103198Z_red_light_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  },
+  {
+    "scene": "act1_overtake",
+    "round": 3,
+    "run": "20261211T104001_122461Z_act1_overtake_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  },
+  {
+    "scene": "bridge_recovery",
+    "round": 3,
+    "run": "20261211T104112_309298Z_empty_GD",
+    "verdict": "PASS",
+    "manifest_errors": []
+  }
+]
