@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="theme-color" content="#f1f4f7">
+ <title>Operations console | QNX Guardian</title>
+</head>
+<body>
+<a class="skip" href="#street-title">Skip to operations console</a>
+<header class="masthead">
+ <div class="mast-inner">
+  <a class="brand" href="#street-title">
+   <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M16 4 26 8v8c0 5-4.5 9-10 12C10.5 25 6 21 6 16V8l10-4Z" stroke="currentColor" stroke-width="1.8"/><path d="m11 16 3.5 3.5 6.5-7" stroke="#73e4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+   <span><b>QNX Guardian</b><small>Simulation console</small></span>
+  </a>
+  <div class="mast-meta"><span class="platform">QNX 8.0 <span>·</span> ARM64</span><span id="connection" class="connection">Relay disconnected</span></div>
+ </div>
+</header>
+<main>
+ <div class="intro">
+  <div><h1 id="street-title" tabindex="-1">Shuttle operations</h1><p>Watch the shuttle drive, reject unsafe maneuvers, and recover from a fault.</p></div>
+  <nav class="section-links" aria-label="Console sections"><a href="#containment">Event log</a><a href="#evidence" id="evidence-link">Evidence <span aria-hidden="true">↗</span></a></nav>
+ </div>
+ <section class="toolbar" aria-label="Recording and display controls">
+  <div class="view-modes" role="group" aria-label="Data view"><button id="live" aria-pressed="true">Live</button><button id="replay" aria-pressed="false">Replay</button><button id="split" aria-pressed="false">Compare</button></div>
+  <div class="run-controls">
+   <label class="sr-only" for="run">Recording</label><select id="run"><option value="">Select a recording</option></select>
+   <label class="sr-only compare-label" for="compare" hidden>Comparison recording</label><select id="compare" hidden><option value="">Select comparison recording</option></select>
+   <button id="load" class="primary-button">Load</button>
+   <label class="upload"><input id="file" type="file" accept=".json,application/json"><span>Open file</span></label>
+  </div>
+ </section>
+ <div class="workspace">
+  <section class="map-panel" aria-labelledby="map-title">
+   <div class="scene-topline">
+    <div><h2 id="map-title">Route monitor</h2><p id="scenario">Waiting for target telemetry</p></div>
+    <div class="map-actions"><span id="view-label" class="view-tag">LIVE</span><button id="zoom" aria-pressed="false">Full route</button></div>
+   </div>
+   <div id="scenes" class="scenes">
+    <figure id="primary"><figcaption><b id="config-label">QNX Guardian</b><span id="run-label">No evidence loaded</span></figcaption><div class="map-stage">
+     <canvas id="street" role="img" aria-label="Shuttle route map" aria-describedby="street-description">The current scene state is available under Evidence.</canvas>
+    </div></figure>
+    <figure id="secondary" hidden><figcaption><b id="compare-config">Comparison</b><span id="compare-run"></span></figcaption><div class="map-stage"><canvas id="street-compare" role="img" aria-label="Comparison route map"></canvas></div></figure>
+   </div>
+   <p id="street-description" class="sr-only">The solid track shows movement. A dashed line shows a proposal. A cross marks a rejection.</p>
+   <div class="map-legend"><span><i class="trail"></i>Driven path</span><span><i class="ghost"></i>Proposal</span><span><i class="rejected"></i>Rejected</span><span><i class="boundary"></i>Braking corridor</span></div>
+   <div id="playback" class="playback" hidden>
+    <button id="play" class="primary-button">Play recording</button>
+    <div class="scrubber"><label class="sr-only" for="timeline">Recording time</label><input id="timeline" type="range" min="0" max="1" step="0.01" value="0"><output id="time" for="timeline">0.00 s</output></div>
+    <label class="sr-only" for="rate">Playback speed</label><select id="rate"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+    <button id="key-moment" hidden>Jump to event <span aria-hidden="true">↗</span></button>
+   </div>
+  </section>
+  <aside class="side-panel" aria-label="Run telemetry and events">
+   <section class="telemetry-panel" aria-labelledby="telemetry-title">
+    <div class="section-heading"><h2 id="telemetry-title">Shuttle telemetry</h2></div>
+    <dl class="telemetry">
+     <div class="speed-cell"><dt>Speed</dt><dd><span id="speed">—</span> <small>km/h</small></dd></div>
+     <div class="mode-cell"><dt>Safety mode</dt><dd id="safety" class="mode-value">NO DATA</dd></div>
+     <div><dt>Route position</dt><dd><span id="progress">—</span> <small>m</small></dd></div>
+     <div><dt>Run verdict</dt><dd id="integrity">Awaiting evidence</dd></div>
+    </dl>
+   </section>
+   <section id="containment" class="events" aria-labelledby="event-title"><div class="section-heading"><h2 id="event-title">Event log</h2><span id="event-count"></span></div><ol id="events"><li class="empty-event">Load a recording to inspect its events.</li></ol></section>
+  </aside>
+ </div>
+ <p id="status" role="status"></p>
+ <section id="policy-panel" class="lower-panel events" hidden><div class="section-heading"><h2>QNX policy evidence</h2><span>Read from the booted guest</span></div><ol id="policy-evidence"></ol></section>
+ <section class="lower-panel architecture"><div class="section-heading"><h2>Command authority</h2></div><ol class="authority-path"><li><b>AI bridge</b><small>Proposes a maneuver</small></li><li><b>Supervisor</b><small>Checks and approves</small></li><li><b>Controller</b><small>Sends steering and braking</small></li><li><b>Simulated plant</b><small>Applies the commands</small></li></ol></section>
+ <details id="evidence" class="evidence lower-panel"><summary>Inspect run evidence</summary><div class="evidence-grid"><div><h2>Run manifest</h2><pre id="manifest">Select a recorded run.</pre></div><div><h2>Independent oracle</h2><pre id="verdict">No verdict available.</pre></div></div><div class="table-wrap"><table><caption>Current scene state</caption><thead><tr><th scope="col">Actor</th><th scope="col">Position (m)</th><th scope="col">Speed (m/s)</th></tr></thead><tbody id="actor-table"><tr><td colspan="3">No telemetry</td></tr></tbody></table></div></details>
+</main>
+<footer><b>QNX Guardian</b><span>Vehicle simulation · QEMU timing</span></footer>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -55,6 +55,10 @@ static void test_obb_overlap(void) {
     if (gdn_obb_overlap(&a, &b)) FAIL("far apart overlap?");
     b.c.x = 1.5f;
     if (!gdn_obb_overlap(&a, &b)) FAIL("close overlap missed");
+    b.c.x = 2.0f;
+    if (gdn_obb_overlap(&a, &b)) FAIL("touching boxes overlap");
+    b.c.x = 1.9999f;
+    if (!gdn_obb_overlap(&a, &b)) FAIL("narrow overlap missed");
     /* rotate b 45° — should still overlap when close enough */
     b.c.x = 1.0f; b.psi = 0.78539816f;   /* 45° */
     if (!gdn_obb_overlap(&a, &b)) FAIL("rotated close overlap");
@@ -69,6 +73,18 @@ static void test_ego_in_lane(void) {
     if ( gdn_ego_in_lane(50.0f, 2.70f, 0.0f, 0.25f)) FAIL("near centre line should be rejected");
     /* heading 0.3 rad near centre line sweeps a corner across */
     if ( gdn_ego_in_lane(50.0f, 2.40f, 0.30f, 0.25f)) FAIL("tilted near line should be rejected");
+    OK;
+}
+
+static void test_pedestrian_sweep(void) {
+    gdn_obb_t corridor = {.c = {5, 0}, .hx = 2, .hy = 1};
+    if (!gdn_obb_disk_sweep(&corridor, (gdn_vec2_t){5, -2}, (gdn_vec2_t){5, 2}, .3f))
+        FAIL("missed a pedestrian crossing between endpoints");
+    if (gdn_obb_disk_sweep(&corridor, (gdn_vec2_t){5, -2}, (gdn_vec2_t){5, -4}, .3f))
+        FAIL("pedestrian moving away should stay clear");
+    corridor.psi = 1.57079633f;
+    if (gdn_obb_disk_sweep(&corridor, (gdn_vec2_t){7, -2}, (gdn_vec2_t){7, 2}, .3f))
+        FAIL("rotated corridor extended laterally");
     OK;
 }
 
@@ -99,6 +115,7 @@ int main(void) {
     test_obb_corners_at_origin();
     test_obb_overlap();
     test_ego_in_lane();
+    test_pedestrian_sweep();
     test_point_classifiers();
     test_corridor();
     fprintf(stderr, "all geom tests passed\n");

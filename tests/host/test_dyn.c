@@ -87,7 +87,95 @@ static void test_rollout_crosses_centre(void) {
     OK;
 }
 
+static void test_stop_overshoot(void) {
+    gdn_dyn_state_t e={.x=119,.y=1.75f,.v=2};
+    gdn_seg_t seg={.x0=5,.y0=1.75f,.x1=120,.y1=1.75f,.v_max=8.3f,.stop_at_end=1};
+    gdn_perc_set_t P={0}; float d,a;
+    for (int k=0;k<2000;k++) {
+        gdn_ctl_compute(&e,&seg,1,&P,0,0,0,0,10,&d,&a,NULL);
+        if(a>0) FAIL("accelerating after front bumper passed endpoint");
+        gdn_dyn_step(&e,d,a,0.01f);
+    }
+    if(e.v>0.001f) FAIL("failed to remain stopped");
+    OK;
+}
+static void test_lane_keep_braking(void) {
+    gdn_dyn_state_t e={.x=20,.y=1.9f,.psi=0.04f,.v=8.33f};
+    gdn_seg_t seg={0}; gdn_perc_set_t P={0}; float d,a;
+    for(int k=0;k<1000;k++) {
+        gdn_ctl_compute(&e,&seg,3,&P,0,0,0,0,10,&d,&a,NULL);
+        if(!gdn_ego_in_lane(e.x,e.y,e.psi,0)) FAIL("left lane during stop");
+        gdn_dyn_step(&e,d,a,0.005f);
+    }
+    OK;
+}
+static void test_stop_at_dropoff(void) {
+    const gdn_seg_t segment = { .x0 = 5, .y0 = 1.75f, .x1 = 120, .y1 = 1.75f,
+                                .v_max = 8.3f, .stop_at_end = 1 };
+    const gdn_perc_set_t actors = {0};
+    for (int speed = 2; speed <= 8; speed += 2) {
+        gdn_dyn_state_t ego = { .x = 97, .y = 1.75f, .v = speed };
+        for (int i = 0; i < 3000; ++i) {
+            float steer, accel;
+            gdn_ctl_compute(&ego, &segment, GDN_CMODE_NORMAL, &actors, 0, 0, 0,
+                            i * 10, 10, &steer, &accel, NULL);
+            gdn_dyn_step(&ego, steer, accel, 0.01f);
+        }
+        if (fabsf(ego.x + GDN_VEH_FRONT_OH - 120) > 1.5f || ego.v > 0.05f)
+            FAIL("front at %.3f m, speed %.3f m/s, initial speed %d", ego.x + GDN_VEH_FRONT_OH, ego.v, speed);
+    }
+    OK;
+}
+
+static void test_crosswalk_reduced_speed_entry(void) {
+    const gdn_seg_t route = {5, 1.75f, 120, 1.75f, 8.3f, 1};
+    const gdn_perc_t pedestrian = {.type = 3, .x = 92, .y = -1, .L = .3f};
+    const gdn_perc_set_t actors = {.actors = &pedestrian, .n = 1};
+    gdn_dyn_state_t ego = {.x = 40, .y = 1.75f, .v = 8.30f, .a = .25f};
+    for (int step = 0; step < 1600; ++step) {
+        float steer, accel;
+        float front = ego.x + GDN_VEH_FRONT_OH;
+        if (front >= GDN_CROSSWALK_X_MIN - GDN_CROSSWALK_REDUCE_DISTANCE) {
+            if (ego.v > GDN_V_REDUCED * 1.02f || ego.v < 2.0f)
+                FAIL("crosswalk guard reached at %.3f m/s", ego.v);
+            OK;
+            return;
+        }
+        gdn_ctl_compute(&ego, &route, GDN_CMODE_NORMAL, &actors,
+                        0, 0, 0, step * 10, 10, &steer, &accel, NULL);
+        gdn_dyn_step(&ego, steer, accel, .01f);
+    }
+    FAIL("shuttle never reached the crosswalk guard");
+}
+
+static void test_pursuit_projection(void) {
+    const gdn_perc_set_t no_actors = {0};
+    for (int i = -6; i <= 6; i++) {
+        for (int j = -6; j <= 6; j++) {
+            const gdn_seg_t route = {5, 1.75f, 125, 1.75f + i * .05f, 8.3f, 1};
+            gdn_dyn_state_t ego = {.x = 100, .y = 1.75f + j * .1f,
+                                   .psi = i * .06f, .v = 6};
+            double dx = route.x1 - route.x0, dy = route.y1 - route.y0;
+            double len = hypot(dx, dy), ux = dx / len, uy = dy / len;
+            double lookahead = 4.8;
+            double along = (ego.x - route.x0) * ux + (ego.y - route.y0) * uy + lookahead;
+            double aim = atan2(route.y0 + along * uy - ego.y, route.x0 + along * ux - ego.x);
+            double expected = atan2(2.0 * GDN_WHEELBASE * sin(aim - ego.psi), lookahead);
+            float steer, accel;
+            gdn_ctl_compute(&ego, &route, 1, &no_actors, 0, 0, 0, 0, 10, &steer, &accel, NULL);
+            if (fabs(steer - expected) > 1e-5)
+                FAIL("pursuit steer %.6f differs from geometric reference %.6f", steer, expected);
+        }
+    }
+    OK;
+}
+
 int main(void) {
+    test_stop_overshoot();
+    test_stop_at_dropoff();
+    test_crosswalk_reduced_speed_entry();
+    test_pursuit_projection();
+    test_lane_keep_braking();
     test_t1_straight();
     test_t2_steer();
     test_t3_brake();
