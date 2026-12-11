@@ -6,7 +6,7 @@
 <title>QNX Guardian</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
 <header class="top">
@@ -30,8 +30,13 @@
     <div class="chip" id="chip" hidden><strong id="chip-title"></strong><a id="chip-src" target="_blank" rel="noreferrer"></a></div>
     <div class="banner" id="banner" role="status" aria-live="assertive"></div>
     <div class="hud">
-      <div class="speedo"><span id="kmh">0</span><small>km/h</small></div>
-      <span class="pill" id="mode">Parked</span>
+      <div class="gauge" id="gauge">
+        <div class="gauge-in"><span id="kmh">0</span><small>km/h</small></div>
+      </div>
+      <div class="hud-side">
+        <div class="limit" title="Speed limit from the supervisor's own map"><span id="limit">30</span><small>map limit</small></div>
+        <span class="pill" id="mode">Parked</span>
+      </div>
     </div>
     <div class="reads" id="reads" hidden>
       <span class="reads-label">Camera reads</span>
