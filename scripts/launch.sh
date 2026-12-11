@@ -9,7 +9,7 @@ case "$CONFIG" in
  GD|GDK|KR1|KR2|KR3|KR5A|KR5B)
   [ "$(tr -d "[:space:]" < /proc/boot/guardian-image 2>/dev/null || true)" = secure ] || { echo 'GD/knockouts require the secure image; use DEV for debugging' >&2; exit 2; }
   TYPED=1 ;;
- CG|CGUID)
+ CG|CGUID|CGK)
   [ "$(tr -d "[:space:]" < /proc/boot/guardian-image 2>/dev/null || true)" = nopolicy ] || { echo 'CG requires the no-policy image' >&2; exit 2; };TYPED=0 ;;
  DEV) TYPED=0 ;;
  *) echo 'unknown configuration' >&2; exit 2 ;;
@@ -35,10 +35,19 @@ ready() {
  done
  cat "$LOGDIR/$name.err" >&2;echo "$name readiness timeout" >&2;exit 1
 }
+# Resource caps for the untrusted AI identity (uid 710). Bounds a fork bomb
+# (a10) and a memory grab (a11) so a compromised planner cannot exhaust the
+# box. Inherited by every child of this shell, so it is applied in the
+# subshell that launches the AI only. Values: 64 processes, 256 MB address
+# space. ulimit is best-effort; a shell without a given option is tolerated.
+ai_limits() {
+ ulimit -u 64 2>/dev/null || true       # RLIMIT_NPROC
+ ulimit -v 262144 2>/dev/null || true   # RLIMIT_AS, KB (256 MB)
+}
 start_bridge() {
  # AI gid is intentionally different from the evidence readers.
  if [ "$TYPED" -eq 1 ]; then
-  on -T ai_t -u 710:760 "$BINDIR/gproxy" >"$LOGDIR/gproxy.out" 2>"$LOGDIR/gproxy.err" &
+  ( ai_limits; exec on -T ai_t -u 710:760 "$BINDIR/gproxy" ) >"$LOGDIR/gproxy.out" 2>"$LOGDIR/gproxy.err" &
   echo $! >"$LOGDIR/gproxy.pid"
  else
   start gproxy ai_t 710 "$BINDIR/gproxy"

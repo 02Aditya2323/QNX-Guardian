@@ -7,7 +7,7 @@ cd "$ROOT"
 COMMON=(target/common/libgdn_geom.c target/common/libgdn_dyn.c target/common/libgdn_ctl.c target/common/gdn_rollout.c)
 HEADERS=(target/common/*.h target/common/libgdn/*.h)
 CFLAGS=(-O3 -flto -fno-math-errno -Wall -Wextra -std=c11)
-for name in gplant gctl gsup gobs gproxy faultctl;do
+for name in gplant gctl gsup gobs gproxy faultctl gattack;do
  case "$name" in
   gplant) SRC=target/plant/gplant.c;EXTRA='' ;;
   gctl) SRC=target/ctl/gctl.c;EXTRA='' ;;
@@ -15,6 +15,7 @@ for name in gplant gctl gsup gobs gproxy faultctl;do
   gobs) SRC=target/obs/gobs.c;EXTRA='-lsocket' ;;
   gproxy) SRC=target/proxy/gproxy.c;EXTRA='-lsocket' ;;
   faultctl) SRC=target/spikes/faultctl.c;EXTRA='' ;;
+  gattack) SRC=target/attack/gattack.c;EXTRA='-lsecpol' ;;
  esac
  KEY="$( { printf '%s\n' "$FLAGS" "$EXTRA" qcc gcc_ntoaarch64le "${CFLAGS[@]}";sha256sum "$SRC" "${COMMON[@]}" "${HEADERS[@]}"; } | sha256sum | cut -d' ' -f1)"
  OUT="build/$CONFIG/$name"
