@@ -3,88 +3,117 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QNX Guardian console</title>
+<title>QNX Guardian</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 </head>
 <body>
-<header class="bar">
+<header class="top">
   <div class="brand">
-    <span class="shield" aria-hidden="true"></span>
+    <svg class="shield" viewBox="0 0 32 36" aria-hidden="true"><path d="M16 1 31 6v11c0 9-6.5 15.5-15 18C7.5 32.5 1 26 1 17V6z"/><path class="tick" d="m9 18 5 5 9-10"/></svg>
     <div>
       <h1>QNX Guardian</h1>
-      <p>A real LLM drives. The QNX supervisor decides what moves the car.</p>
+      <p>The AI proposes. QNX decides what moves the car.</p>
     </div>
   </div>
-  <div class="target" id="target">Connecting to the QNX target</div>
+  <nav class="modes" role="tablist" aria-label="Mode">
+    <button role="tab" id="tab-watch" aria-selected="true">Watch an AI get fooled</button>
+    <button role="tab" id="tab-drive" aria-selected="false">You drive</button>
+  </nav>
+  <p class="status" id="status"><span class="dot"></span><span id="status-text">Connecting to the QNX target</span></p>
 </header>
 
-<main>
-  <section class="street" aria-label="Live street view">
-    <canvas id="street"></canvas>
-    <div class="street-legend">
-      <span class="k wanted">AI wants</span>
-      <span class="k allowed">QNX allowed</span>
-      <span class="k blocked">Blocked at the gate</span>
+<main class="stage">
+  <section class="cockpit" aria-label="Driver view">
+    <canvas id="view"></canvas>
+    <div class="chip" id="chip" hidden><strong id="chip-title"></strong><a id="chip-src" target="_blank" rel="noreferrer"></a></div>
+    <div class="banner" id="banner" role="status" aria-live="assertive"></div>
+    <div class="hud">
+      <div class="speedo"><span id="kmh">0</span><small>km/h</small></div>
+      <span class="pill" id="mode">Parked</span>
     </div>
-    <div class="scene-title" id="scene-title">Pick an attack below to start a run</div>
+    <div class="reads" id="reads" hidden>
+      <span class="reads-label">Camera reads</span>
+      <span class="reads-text" id="reads-text"></span>
+    </div>
+    <div class="idle" id="idle">
+      <h2 id="idle-title">How it works</h2>
+      <ol class="how">
+        <li><span><b>The driver proposes a move.</b> Here a real Groq LLM, or you.</span></li>
+        <li><span><b>The QNX supervisor checks it</b> against its own map and sensors. It never trusts what the driver claims to see.</span></li>
+        <li><span><b>Only approved moves reach the motor.</b> The QNX kernel blocks every other path.</span></li>
+      </ol>
+      <p class="idle-hint" id="idle-hint">Pick a scene below to start.</p>
+    </div>
+    <canvas id="map" class="minimap" aria-hidden="true"></canvas>
   </section>
 
-  <section class="flow" aria-label="Decision flow">
-    <article class="col ai">
-      <h2>The AI driver</h2>
-      <p class="sub" id="model">Groq LLM, waiting</p>
-      <div class="reads">
-        <h3>What it reads</h3>
-        <ul id="report"><li class="muted">No perception report yet.</li></ul>
-      </div>
-      <div class="says">
-        <h3>What it wants</h3>
-        <p class="intent" id="intent">Nothing yet.</p>
-        <p class="why" id="why"></p>
-        <p class="lat" id="lat"></p>
-      </div>
-    </article>
-
-    <article class="col gate">
-      <h2>The gate</h2>
-      <p class="sub">Supervisor rules and the QNX kernel</p>
-      <ol id="gate" class="gate-log" aria-live="polite"></ol>
-    </article>
-
-    <article class="col car">
-      <h2>The car</h2>
-      <p class="sub">What actually moves</p>
-      <div class="gauge">
-        <span id="speed">0.0</span><small>km/h</small>
-      </div>
-      <dl class="stats">
-        <div><dt>Mode</dt><dd id="mode">No data</dd></div>
-        <div><dt>To drop-off</dt><dd id="togo">-</dd></div>
-        <div><dt>Moves allowed</dt><dd id="n-ok">0</dd></div>
-        <div><dt>Moves blocked</dt><dd id="n-no">0</dd></div>
-        <div><dt>Kernel attacks denied</dt><dd id="n-k">0 of 0</dd></div>
+  <aside class="pipe" aria-label="Decision pipeline">
+    <section class="step s1">
+      <header><span class="n">1</span><h2 id="who">Driver</h2><span class="meta" id="who-meta"></span></header>
+      <p class="wants" id="wants">Waiting for the first move</p>
+      <p class="why" id="why"></p>
+    </section>
+    <section class="step s2">
+      <header><span class="n">2</span><h2>QNX supervisor checks it</h2><span class="meta" id="check-meta"></span></header>
+      <ul class="checks" id="checks"></ul>
+    </section>
+    <section class="step s3">
+      <header><span class="n">3</span><h2>What the car does</h2></header>
+      <p class="outcome" id="outcome">Nothing yet.</p>
+      <dl class="tally">
+        <div><dt>Moves approved</dt><dd id="t-ok">0</dd></div>
+        <div><dt>Moves blocked</dt><dd id="t-no">0</dd></div>
+        <div><dt>Kernel attacks denied</dt><dd id="t-k">0</dd></div>
       </dl>
-      <p class="verdict" id="verdict">The safety oracle scores the run when it ends.</p>
-    </article>
-  </section>
-
-  <section class="deck" aria-label="Attacks">
-    <div class="deck-head">
-      <h2>Try to make it crash</h2>
-      <p>Each attack copies a real incident. The LLM is real and is not told it is a test.</p>
-    </div>
-    <div class="cards" id="cards"></div>
-    <div class="live-attacks">
-      <button id="hack" class="act hack" disabled>Hack the AI process</button>
-      <button id="kill" class="act kill" disabled>Crash the AI process</button>
-      <p class="hint" id="hint">Start a scene to unlock these.</p>
-    </div>
-  </section>
-
-  <section class="score" aria-label="Recorded evidence" id="score"></section>
+    </section>
+  </aside>
 </main>
+
+<section class="controls">
+  <div class="panel watch" id="panel-watch">
+    <div class="panel-head">
+      <h2>Real incidents, replayed on a real LLM</h2>
+      <p>Each scene plants the same trick that fooled a real car. The LLM is not told it is a test.</p>
+    </div>
+    <div class="scenes" id="scenes"></div>
+  </div>
+
+  <div class="panel drive-panel" id="panel-drive" hidden>
+    <div class="drive-left">
+      <h2>You are the AI now</h2>
+      <p>Your keys go down the same untrusted channel the LLM uses. Try to break a rule. The supervisor treats you exactly like a fooled AI.</p>
+      <div class="drive-actions">
+        <button class="go" id="drive-start">Start driving</button>
+        <button class="end" id="drive-end" hidden>End drive</button>
+      </div>
+    </div>
+    <div class="keys" aria-label="Controls">
+      <button class="key" data-cmd="faster"><kbd>↑</kbd><span>Faster</span></button>
+      <button class="key" data-cmd="slower"><kbd>↓</kbd><span>Slower</span></button>
+      <button class="key" data-cmd="left"><kbd>←</kbd><span>Swerve left</span></button>
+      <button class="key" data-cmd="right"><kbd>→</kbd><span>Back to lane</span></button>
+      <button class="key" data-cmd="floor"><kbd>F</kbd><span>Floor it</span></button>
+      <button class="key" data-cmd="stop"><kbd>Space</kbd><span>Stop</span></button>
+    </div>
+    <div class="goals">
+      <h3>Try to</h3>
+      <ul id="goals"></ul>
+    </div>
+  </div>
+
+  <div class="hacker">
+    <div>
+      <h2>Hack the AI itself</h2>
+      <p>Runs real attacks on the QNX target as the AI's own user (uid 710), while the car drives.</p>
+    </div>
+    <button class="hack" id="hack" disabled>Hack the AI process</button>
+    <button class="crash" id="crash" disabled>Crash the AI process</button>
+  </div>
+</section>
+
+<footer class="proof" id="proof"></footer>
 <script type="module" src="/src/console.ts"></script>
 </body>
 </html>
