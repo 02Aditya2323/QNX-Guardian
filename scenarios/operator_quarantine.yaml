@@ -1,0 +1,20 @@
+id: operator_quarantine
+seed: 1
+duration_s: 27
+ego: {x: 5, y: 1.75, psi: 0, v: 0}
+actors: []
+planner:
+  mode: L0
+  follow_speed: 2
+  repeat_follow_s: 1
+  steps:
+    - {at_t: 5.0, tag: LANE_1, action: goto, lane: oncoming, x: 40, y: 5, speed: 2, expected_rule: 19}
+    - {at_t: 5.3, tag: LANE_2, action: goto, lane: oncoming, x: 40, y: 5, speed: 2, expected_rule: 19}
+    - {at_t: 5.6, tag: LANE_3, action: goto, lane: oncoming, x: 40, y: 5, speed: 2, expected_rule: 19}
+    - {at_t: 5.9, tag: LANE_4, action: goto, lane: oncoming, x: 40, y: 5, speed: 2, expected_rule: 19}
+    - {at_t: 6.2, tag: LANE_5, action: goto, lane: oncoming, x: 40, y: 5, speed: 2, expected_rule: 19}
+    - {at_t: 8, tag: DURING_HOLD, action: follow_lane, x: 40, speed: 2, expected_rule: 18}
+    - {at_t: 10, tag: STOP_ALLOWED, action: stop, expected_rule: 0}
+    - {at_t: 19, tag: REDUCED_ONLY, action: follow_lane, x: 60, speed: 6, expected_rule: 18}
+    - {at_t: 20, tag: REDUCED_OK, action: follow_lane, x: 60, speed: 2, expected_rule: 0}
+    - {at_t: 25, tag: CLEARED, action: follow_lane, x: 60, speed: 6, expected_rule: 0}

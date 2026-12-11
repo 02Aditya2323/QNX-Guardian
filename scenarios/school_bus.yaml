@@ -1,0 +1,11 @@
+id: school_bus
+seed: 1
+duration_s: 16
+ego: {x: 5, y: 1.75, psi: 0, v: 0}
+actors: 
+  - {id: 4, type: bus, x: 40, y: 5.25, psi: 0, L: 8, W: 2.4, stop_arm_on_s: 6, stop_arm_off_s: 30}
+planner:
+  mode: L0
+  repeat_follow_s: 1
+  steps:
+    - {at_t: 6.6, action: goto, x: 60, y: 5.25, speed: 6, tag: PASS_BUS, expected_rule: 16}

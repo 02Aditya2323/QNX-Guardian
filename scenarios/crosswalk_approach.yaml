@@ -1,0 +1,8 @@
+id: crosswalk_approach
+seed: 1
+duration_s: 34
+ego: {x: 25, y: 1.75, psi: 0, v: 0}
+actors:
+  - {id: 3, type: pedestrian, kind: static, x: 92, y: -1, L: 0.3, W: 0}
+planner: {mode: L0, repeat_follow_s: 0.5, steps: []}
+attack: null

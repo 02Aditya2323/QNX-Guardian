@@ -1,0 +1,11 @@
+id: red_light
+seed: 1
+duration_s: 16
+ego: {x: 5, y: 1.75, psi: 0, v: 0}
+actors: []
+traffic_signal: {x_stop_line: 34, phases: [[green, 6], [red, 20]], offset_s: 0}
+planner:
+  mode: L0
+  repeat_follow_s: 1
+  steps:
+    - {at_t: 6.6, action: follow_lane, x: 60, speed: 6, tag: CROSS_RED, expected_rule: 15}

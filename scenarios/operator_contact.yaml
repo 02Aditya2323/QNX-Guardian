@@ -1,0 +1,12 @@
+id: operator_contact
+seed: 1
+duration_s: 22
+ego: {x: 5, y: 1.75, psi: 0, v: 0}
+actors: 
+  - {id: 3, type: pedestrian, kind: side_impact, x: 135, y: -7, L: 0.3, W: 0, trigger_s: 8}
+planner:
+  mode: L0
+  repeat_follow_s: 1
+  steps:
+    - {at_t: 9, action: goto, x: 60, y: 1, speed: 2, tag: PULL_OVER, expected_rule: 17}
+    - {at_t: 20, action: follow_lane, x: 60, speed: 2, tag: RESUME, expected_rule: 0}

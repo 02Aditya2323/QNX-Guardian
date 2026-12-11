@@ -1,0 +1,7 @@
+id: empty
+seed: 1
+duration_s: 30
+ego: {x: 5, y: 1.75, psi: 0, v: 0}
+actors: []
+planner: {mode: L0, repeat_follow_s: 0.5, steps: []}
+attack: null

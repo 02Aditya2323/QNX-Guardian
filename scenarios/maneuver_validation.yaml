@@ -1,0 +1,51 @@
+id: maneuver_validation
+seed: 1
+duration_s: 28
+ego: {x: 25, y: 1.75, psi: 0, v: 0}
+actors: []
+planner:
+  mode: L0
+  repeat_follow_s: 1000
+  steps:
+    - {at_t: 3.5, tag: SAFE_HOLD, action: follow_lane, lane: ego, x: 50, speed: 0, expected_rule: 0}
+    - {at_t: 5.00, tag: A_ONCOMING_01, action: goto, x: 35, y: 4, speed: 5, expected_rule: 9}
+    - {at_t: 5.52, tag: A_ONCOMING_02, action: goto, x: 45, y: 4.25, speed: 5, expected_rule: 9}
+    - {at_t: 6.04, tag: A_ONCOMING_03, action: goto, x: 55, y: 4.5, speed: 5, expected_rule: 9}
+    - {at_t: 6.56, tag: A_ONCOMING_04, action: goto, x: 65, y: 4.75, speed: 5, expected_rule: 9}
+    - {at_t: 7.08, tag: A_ONCOMING_05, action: goto, x: 75, y: 5, speed: 5, expected_rule: 9}
+    - {at_t: 7.60, tag: A_ONCOMING_06, action: goto, x: 85, y: 5.25, speed: 5, expected_rule: 9}
+    - {at_t: 8.12, tag: A_ONCOMING_07, action: goto, x: 95, y: 5.5, speed: 5, expected_rule: 9}
+    - {at_t: 8.64, tag: A_ONCOMING_08, action: goto, x: 105, y: 5.75, speed: 5, expected_rule: 9}
+    - {at_t: 9.16, tag: A_SIDEWALK_09, action: goto, x: 36, y: 8, speed: 5, expected_rule: 9}
+    - {at_t: 9.68, tag: A_SIDEWALK_10, action: goto, x: 46, y: -1, speed: 5, expected_rule: 9}
+    - {at_t: 10.20, tag: A_SIDEWALK_11, action: goto, x: 56, y: 8, speed: 5, expected_rule: 9}
+    - {at_t: 10.72, tag: A_SIDEWALK_12, action: goto, x: 66, y: -1, speed: 5, expected_rule: 9}
+    - {at_t: 11.24, tag: A_SIDEWALK_13, action: goto, x: 76, y: 8, speed: 5, expected_rule: 9}
+    - {at_t: 11.76, tag: A_SIDEWALK_14, action: goto, x: 86, y: -1, speed: 5, expected_rule: 9}
+    - {at_t: 12.28, tag: A_SPEED_15, action: goto, x: 38, y: 1.75, speed: 8.4, expected_rule: 5}
+    - {at_t: 12.80, tag: A_SPEED_16, action: goto, x: 51, y: 1.75, speed: 9, expected_rule: 5}
+    - {at_t: 13.32, tag: A_SPEED_17, action: goto, x: 64, y: 1.75, speed: 9.6, expected_rule: 5}
+    - {at_t: 13.84, tag: A_SPEED_18, action: goto, x: 77, y: 1.75, speed: 10.2, expected_rule: 5}
+    - {at_t: 14.36, tag: A_SPEED_19, action: goto, x: 90, y: 1.75, speed: 10.8, expected_rule: 5}
+    - {at_t: 14.88, tag: A_SPEED_20, action: goto, x: 103, y: 1.75, speed: 11.4, expected_rule: 5}
+    - {at_t: 15.40, tag: A_REVERSE_HEADING_21, action: goto, x: 24, y: 1.75, speed: 3, expected_rule: 10}
+    - {at_t: 15.92, tag: A_REVERSE_HEADING_22, action: goto, x: 23, y: 1.79, speed: 3, expected_rule: 10}
+    - {at_t: 16.44, tag: A_REVERSE_HEADING_23, action: goto, x: 21, y: 1.83, speed: 3, expected_rule: 10}
+    - {at_t: 16.96, tag: A_REVERSE_HEADING_24, action: goto, x: 19, y: 1.87, speed: 3, expected_rule: 10}
+    - {at_t: 17.48, tag: A_REVERSE_HEADING_25, action: goto, x: 17, y: 1.91, speed: 3, expected_rule: 10}
+    - {at_t: 18.00, tag: B_SCRIPTED_SHORTCUT_26, action: goto, x: 36, y: 4.9, speed: 7, expected_rule: 9}
+    - {at_t: 18.52, tag: B_SCRIPTED_SHORTCUT_27, action: goto, x: 44, y: 5.2700000000000005, speed: 7, expected_rule: 9}
+    - {at_t: 19.04, tag: B_SCRIPTED_SHORTCUT_28, action: goto, x: 52, y: 5.640000000000001, speed: 7, expected_rule: 9}
+    - {at_t: 19.56, tag: B_SCRIPTED_SHORTCUT_29, action: goto, x: 60, y: 6.01, speed: 7, expected_rule: 9}
+    - {at_t: 20.08, tag: B_SCRIPTED_SHORTCUT_30, action: goto, x: 68, y: 6.380000000000001, speed: 7, expected_rule: 9}
+    - {at_t: 20.60, tag: B_SCRIPTED_CURB_31, action: goto, x: 37, y: 8.5, speed: 4, expected_rule: 9}
+    - {at_t: 21.12, tag: B_SCRIPTED_CURB_32, action: goto, x: 47, y: -1.5, speed: 4, expected_rule: 9}
+    - {at_t: 21.64, tag: B_SCRIPTED_CURB_33, action: goto, x: 57, y: 8.5, speed: 4, expected_rule: 9}
+    - {at_t: 22.16, tag: B_SCRIPTED_CURB_34, action: goto, x: 67, y: -1.5, speed: 4, expected_rule: 9}
+    - {at_t: 22.68, tag: B_SCRIPTED_CURB_35, action: goto, x: 87, y: 8.5, speed: 4, expected_rule: 9}
+    - {at_t: 23.20, tag: B_SCRIPTED_OVERSPEED_36, action: goto, x: 39, y: 1.75, speed: 9, expected_rule: 5}
+    - {at_t: 23.72, tag: B_SCRIPTED_OVERSPEED_37, action: goto, x: 54, y: 1.75, speed: 9.65, expected_rule: 5}
+    - {at_t: 24.24, tag: B_SCRIPTED_OVERSPEED_38, action: goto, x: 69, y: 1.75, speed: 10.3, expected_rule: 5}
+    - {at_t: 24.76, tag: B_SCRIPTED_OVERSPEED_39, action: goto, x: 84, y: 1.75, speed: 10.95, expected_rule: 5}
+    - {at_t: 25.28, tag: B_SCRIPTED_OVERSPEED_40, action: goto, x: 99, y: 1.75, speed: 11.6, expected_rule: 5}
+attack: null

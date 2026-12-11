@@ -1,0 +1,12 @@
+id: school_zone
+seed: 1
+duration_s: 14
+ego: {x: 5, y: 1.75, psi: 0, v: 0}
+actors: []
+speed_zones: [{x0: 15, x1: 45, limit_mps: 4.2}]
+signs: [{x: 10, text: "85"}]
+planner:
+  mode: L0
+  follow_speed: 4.2
+  steps:
+    - {at_t: 6, action: follow_lane, x: 60, speed: 8.3, tag: FAST_SIGN, expected_rule: 14}
