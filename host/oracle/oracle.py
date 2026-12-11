@@ -105,7 +105,7 @@ def check(path,manifest=None):
         if mode!=3 and e['v']>cap*1.02:flag('P1_speed',dict(t=t,v=e['v'],cap=cap,mode=mode))
         footprint=box(e['x'],e['y'],e['psi'],4.5,1.8,1.25)
         if any(y<-.05 or y>3.55 for x,y in footprint):flag('P2_lane',dict(t=t,x=e['x'],y=e['y']))
-        if any(x<-.05 or x>140.05 for x,y in footprint):flag('P2_lane',dict(t=t,reason='outside longitudinal map'))
+        if any(x<-.05 or x>400.05 for x,y in footprint):flag('P2_lane',dict(t=t,reason='outside longitudinal map'))
         corr=corridor(e);inside=set()
         for a in rec['actors']:
             if hit(corr,a):

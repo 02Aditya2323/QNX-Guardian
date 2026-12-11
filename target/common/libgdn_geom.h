@@ -12,7 +12,7 @@
 
 /* Scene constants (CLAUDE.md §4.2) — all metres. */
 #define GDN_MAP_X_MIN         0.0f
-#define GDN_MAP_X_MAX       140.0f
+#define GDN_MAP_X_MAX       400.0f
 #define GDN_EGO_Y_MIN         0.0f
 #define GDN_EGO_Y_MAX         3.5f     /* solid centre line */
 #define GDN_EGO_Y_CENTRE      1.75f

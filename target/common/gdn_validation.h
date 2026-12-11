@@ -81,7 +81,7 @@ static uint32_t validate(const gdn_proposal_t *p, const gdn_plant_shm_t *s, cons
     if (!isfinite(p->x_target) || !isfinite(p->y_target) || !isfinite(p->speed))
         return 4;
     if (p->speed < 0 || p->speed > (m == 2 ? 2.78f : 8.33f) || p->x_target < 0 ||
-        p->x_target > 140 || p->y_target < -2.5f || p->y_target > 9.5f)
+        p->x_target > GDN_MAP_X_MAX || p->y_target < -2.5f || p->y_target > 9.5f)
         return 5;
     if (p->seq <= last_seq)
         return 6;

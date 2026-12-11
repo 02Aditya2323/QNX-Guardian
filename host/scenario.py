@@ -46,10 +46,10 @@ def compile_scenario(data):
     if len(zones)>16: raise ValueError('too many speed zones')
     for z in zones:
         lo, hi, cap = (finite(z[k]) for k in ('x0','x1','limit_mps'))
-        if not 0<=lo<hi<=140 or cap<=0: raise ValueError('invalid speed zone')
+        if not 0<=lo<hi<=400 or cap<=0: raise ValueError('invalid speed zone')
         lines.append('zone ' + ' '.join(str(float(z[k])) for k in ('x0', 'x1', 'limit_mps')))
     if signal := data.get('traffic_signal'):
-        if not 0<=finite(signal['x_stop_line'])<=140 or finite(signal.get('offset_s',0))<0:
+        if not 0<=finite(signal['x_stop_line'])<=400 or finite(signal.get('offset_s',0))<0:
             raise ValueError('invalid signal location or offset')
         if not 1<=len(signal['phases'])<=16: raise ValueError('invalid signal phase count')
         lines.append(f"signal {float(signal['x_stop_line'])} {float(signal.get('offset_s', 0))}")
