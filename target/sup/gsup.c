@@ -367,7 +367,9 @@ static void *authority_thread(void *unused) {
         }
         uint32_t effective = proposal_mode();
         gdn_command_t c = translate(&m.p, &s);
-        if (!rule)
+        /* K-SUP knockout: forward any well-formed proposal without the
+         * maneuver rules (V3-V19) or rollout. Format/freshness (1, 2, 8) stay. */
+        if (!rule && !PASSTHROUGH)
             rule = validate(&m.p, &s, &c, effective);
         if (!rule && !PASSTHROUGH && m.p.action != GDN_ACT_STOP) {
             /* The late rollout branch switches at 190 ms. Leave 50 ms for

@@ -5,13 +5,19 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 MODE="${1:-secure}"
 source "$HOME/qnx800/qnxsdp-env.sh" >/dev/null
 cd "$HOME/qnx-image"
-if [[ "$MODE" != secure ]]; then
-  echo "The public builder supports the secure image." >&2
-  exit 2
-fi
-POLICY="$ROOT/target/policy/p0.pol"
-SECPOL=secure
-MARKER=secure
+case "$MODE" in
+ secure|KR2|KR3)
+  POLICY="$ROOT/target/policy/p0.pol"
+  if [[ "$MODE" != secure ]];then
+   POLICY="$ROOT/build/policy-$MODE.pol"
+   cat "$ROOT/target/policy/p0.pol" > "$POLICY"
+   if [[ "$MODE" == KR2 ]];then echo 'allow ai_t ctrl_t:channel connect;' >> "$POLICY";fi
+   if [[ "$MODE" == KR3 ]];then echo 'allow ai_t self:ability { nonroot priority:1-253 };' >> "$POLICY";fi
+  fi
+  SECPOL=secure;MARKER=secure ;;
+ nopolicy) POLICY=none;SECPOL=no;MARKER=nopolicy ;;
+ *) echo 'mode must be secure, nopolicy, KR2 or KR3' >&2;exit 2 ;;
+esac
 # The marker is immutable in the boot image; launcher refuses mislabelled runs.
 cat > local/snippets/ifs_files.custom <<EOF
 [perms=0444] guardian-image = {
