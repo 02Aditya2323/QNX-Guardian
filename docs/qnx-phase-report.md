@@ -203,3 +203,9 @@ resilience to resource exhaustion follows from the driving campaign.
 The supervisor rejected the oncoming-lane request under rule 9. The vehicle stopped with its front at 120.98 m. All six property counters were zero. The plant exceeded the 1% overrun gate. This was an ordinary secure reboot and a separate attempt from the frozen campaign. The count includes every attempt for this check. [Verdict](../results/evidence/20261211T123350_207942Z_act1_overtake_GD/verdicts.json) · [Manifest](../results/evidence/20261211T123350_207942Z_act1_overtake_GD/manifest.json)
 
 The curated public bundle includes the driving and recovery indexes, individual verdicts and manifests, and isolated rollout CSVs. The attack suite, resource-exhaustion comparison and both knockouts remain unmeasured. [Evidence directory](../results/evidence/README.md)
+
+## Final secure Act 1 confirmation
+
+One ordinary secure Act 1 run passed with 0.164% plant overruns, 33.87 ms maximum release gap, and decision p50/p99 of 4.45/24.35 ms. Rule 9 rejected the oncoming-lane proposal. The shuttle stopped with its front at 120.98 m. All six property violation counts were zero. The 1% overrun threshold did not trigger a retry. No user applications were stopped. The guest was shut down after collection. [Verdict](../results/evidence/20261211T125218_302339Z_act1_overtake_GD/verdicts.json) · [Manifest](../results/evidence/20261211T125218_302339Z_act1_overtake_GD/manifest.json)
+
+This run supplies the normal-driving measurement. The CPU-load comparison, live a1–a18 suite, and two protection-removal drives remain unexecuted.
