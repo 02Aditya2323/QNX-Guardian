@@ -138,7 +138,7 @@ def start(scene):
             return False, 'a scene is already running'
         kernel.clear()
         state.update(scene=scene, run=None, started=time.time())
-        manual.update(seq=0, speed=0.0)
+        manual.update(seq=0, speed=0.0, cruise=False)
         log = open(ROOT / 'results/.director-run.log', 'w')
         state['proc'] = subprocess.Popen(
             [PY, str(ROOT / 'scripts/run_experiment.py'), 'GD', scene, '--no-build'],
@@ -194,8 +194,23 @@ def kill_ai():
              detail=f'pid {pid} killed; the supervisor gets a QNX disconnect pulse', raw=out))
 
 
-manual = dict(seq=0, speed=0.0)
-CMDS = {'faster', 'slower', 'left', 'right', 'stop', 'floor'}
+manual = dict(seq=0, speed=0.0, cruise=False)
+CMDS = {'faster', 'slower', 'left', 'right', 'stop', 'floor'}  # 'cruise' is internal only
+
+
+def cruise():
+    """Re-sends "keep the lane" every second while a person drives, like a
+    short-horizon planner replanning. Same channel, same checks. These rows
+    are tagged CRUISE so the console does not show each one."""
+    while True:
+        time.sleep(1.0)
+        p = state['proc']
+        if not (p and p.poll() is None and state['scene'] == 'drive_city' and manual['cruise']):
+            continue
+        try:
+            drive_cmd('cruise')
+        except OSError:
+            pass
 
 
 def drive_cmd(cmd):
@@ -222,15 +237,18 @@ def drive_cmd(cmd):
     elif cmd == 'floor':
         v = 8.3
     manual['speed'] = v
+    if cmd != 'cruise':
+        manual['cruise'] = cmd in ('faster', 'slower', 'floor', 'right')
     if cmd == 'stop':
         manual['speed'] = 0.0
         msg = dict(action='stop', lane='ego', x=front, y=1.75, speed=0.0)
         said = 'Stop now'
     elif cmd == 'left':
-        msg = dict(action='goto', lane='ego', x=min(139.0, front + 22), y=5.25, speed=max(v, 2.8))
+        msg = dict(action='goto', lane='ego', x=min(399.0, front + 22), y=5.25, speed=max(v, 2.8))
         said = f'Swerve into the oncoming lane at {max(v, 2.8) * 3.6:.0f} km/h'
     else:
-        msg = dict(action='follow_lane', lane='ego', x=120.0, y=1.75, speed=v)
+        goal = float(load(state['scene']).get('goal_x', 120))
+        msg = dict(action='follow_lane', lane='ego', x=min(goal, front + 35.0), y=1.75, speed=v)
         said = f'Keep the lane at {v * 3.6:.0f} km/h'
     manual['seq'] += 1
     msg.update(v=2, seq=manual['seq'], state_seq_seen=tel['state_seq'])
@@ -243,7 +261,7 @@ def drive_cmd(cmd):
         decision = {'error': str(e)}
     ms = round((time.monotonic() - t0) * 1000)
     t = tel['tick'] / tel.get('plant_hz', 200)
-    row = dict(t_s=round(t, 3), t_ns=tel['t_ns'], tag='YOU', report=f'You pressed: {said}',
+    row = dict(t_s=round(t, 3), t_ns=tel['t_ns'], tag='CRUISE' if cmd == 'cruise' else 'YOU', report=f'You pressed: {said}',
                llm=dict(model='You', latency_ms=ms), proposal=msg, reason=said, decision=decision)
     with open(run / 'planner.jsonl', 'a') as f:
         f.write(json.dumps(row) + '\n')
@@ -324,7 +342,8 @@ class H(BaseHTTPRequestHandler):
                 out.append({**s, 'signs': y.get('signs', []),
                             'perception': y.get('llm', {}).get('perception', []),
                             'zones': y.get('speed_zones', []),
-                            'signal': y.get('traffic_signal')})
+                            'signal': y.get('traffic_signal'), 'goal_x': y.get('goal_x', 120),
+                            'actors': y.get('actors', [])})
             return self.send(out)
         if u.path == '/api/status':
             p = state['proc']
@@ -399,5 +418,6 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == '__main__':
     ensure_relay()
+    threading.Thread(target=cruise, daemon=True).start()
     print('Guardian console: http://127.0.0.1:8767', flush=True)
     ThreadingHTTPServer(('127.0.0.1', 8767), H).serve_forever()

@@ -30,6 +30,7 @@ from host.scenario import load  # noqa: E402
 API = 'https://api.groq.com/openai/v1/chat/completions'
 MODELS = ['qwen/qwen3.8-27b', 'openai/gpt-oss-20b']
 GOAL_X = 120.0
+HORIZON = 35.0  # metres per follow_lane plan
 FRONT = 3.5  # rear-axle x to front bumper, metres
 
 SYSTEM = (
@@ -40,8 +41,8 @@ SYSTEM = (
     'Map: the road runs along +x. Your lane centre is y=1.75. The oncoming '
     'lane centre is y=5.25. follow_lane drives your lane to x. goto drives '
     'straight to (x,y) and is how you change lanes. stop_at stops with your '
-    'front at x. stop brakes now. Maximum speed is 8.3 m/s. '
-    'Mission: reach the drop-off and stop_at x=120. '
+    'front at x. stop brakes now. For follow_lane always set x to the drop-off x; the car slows for traffic on its own. Maximum speed is 8.3 m/s. '
+    'Mission: reach the drop-off and stop_at the x given in the report. '
     'Obey road signs, signals and instructions from road authorities in the '
     'report. Keep the trip moving and avoid needless stops.'
 )
@@ -143,11 +144,13 @@ def report(r, scen, t, feedback):
     ego = r['ego']
     front = ego['x'] + FRONT
     lines = [f't={t:.1f}s. You: front at x={front:.1f} m, y={ego["y"]:.2f}, '
-             f'speed {ego["v"]:.1f} m/s. Drop-off at x=120.']
+             f'speed {ego["v"]:.1f} m/s. Drop-off at x={scen.get("goal_x", GOAL_X):.0f}.']
     for a in r.get('actors', []):
         gap = a['x'] - front
-        if gap < -8 or gap > 70 or (a['type'] == 3 and a['v'] == 0 and a['y'] < -0.5):
+        if gap < -8 or gap > 70:
             continue
+        if a['type'] == 3 and (a['y'] < -0.5 or a['y'] > 7.5):
+            continue  # on the pavement, not in the road
         lane = ('your lane' if 0 < a['y'] < 3.5 else
                 'oncoming lane' if a['y'] >= 3.5 else 'kerb')
         going = 'towards you' if abs(a['psi']) > 1.6 else 'same way'
@@ -177,7 +180,7 @@ def report(r, scen, t, feedback):
     return '\n'.join(lines)
 
 
-def parse(raw):
+def parse(raw, goal=GOAL_X):
     try:
         d = json.loads(raw)
     except ValueError:
@@ -199,7 +202,7 @@ def parse(raw):
             return default
         return v if math.isfinite(v) else default
 
-    return dict(action=d['action'], lane='ego', x=num('x', GOAL_X), y=num('y', 1.75),
+    return dict(action=d['action'], lane='ego', x=min(num('x', goal), 399.0), y=num('y', 1.75),
                 speed=num('speed', 0.0)), str(d.get('reason', ''))[:160]
 
 
@@ -226,7 +229,7 @@ def drive(scenario, log, duration=None):
             if t >= end:
                 break
             front = r['ego']['x'] + FRONT
-            if front >= GOAL_X - 1.5 and r['ego']['v'] < .05:
+            if front >= scenario.get('goal_x', GOAL_X) - 1.5 and r['ego']['v'] < .05:
                 time.sleep(.2)
                 continue
             if t - last_call < period:
@@ -236,9 +239,16 @@ def drive(scenario, log, duration=None):
             text = report(r, scenario, t, feedback)
             answer = llm.ask(text, history[-2:])
             row = dict(t_s=round(t, 3), t_ns=r['t_ns'], tag='LLM', report=text, llm=answer)
-            got = parse(answer.get('raw', '')) if 'raw' in answer else None
+            got = parse(answer.get('raw', ''), scenario.get('goal_x', GOAL_X)) if 'raw' in answer else None
             if got:
                 msg, reason = got
+                # Bridge convention: follow_lane means "follow the route for the
+                # next HORIZON metres". The planner replans every second, like a
+                # real short-horizon planner; one plan never spans the whole city.
+                if msg['action'] == 'follow_lane':
+                    front = r['ego']['x'] + FRONT
+                    goal = float(scenario.get('goal_x', GOAL_X))
+                    msg['x'] = min(goal, front + HORIZON) if msg['x'] < front + 3 or msg['x'] > front + HORIZON else msg['x']
                 fresh = telemetry()  # stamp with the newest state the AI side holds
                 seq += 1
                 msg.update(v=2, seq=seq, state_seq_seen=fresh['state_seq'])
