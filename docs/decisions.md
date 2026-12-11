@@ -95,7 +95,7 @@ stream. The oracle rejects incomplete/legacy evidence and checks contacts.
 The inherited historical host-audit folders were empty, so none of their
 numerical results is promoted to a verified claim. The new independent
 5 kHz Python model found T2 turning errors of 14.43 cm / 7.09 cm / 2.66 cm at
-100 / 200 / 500 Hz respectively (`results/spikes/rate-model.json`, HOST-SIMULATED).
+100 / 200 / 500 Hz respectively ([spikes/rate-model.json](../results/evidence/spikes/rate-model.json), HOST-SIMULATED).
 500 Hz is the provisional candidate because it alone passes the 5 cm criterion;
 target overrun and model replay checks must also pass before B-RATE is frozen.
 The original message layouts remain protocol v2; evidence format v2 adds
@@ -103,7 +103,7 @@ full-rate accounting and is distinguished from the legacy telemetry format.
 
 Open-generation priority probe: uid 710 obtained 253. This is **not** a
 measurement of an unprivileged secure ceiling: generation mode was unrestricted.
-The raw output is `results/spikes/prio-open.txt`. Secure T-PRIO remains required.
+The raw output is [spikes/prio-open.txt](../results/evidence/spikes/prio-open.txt). Secure T-PRIO remains required.
 
 ## D-003  2026-12-04  Separate numerical integration from the plant release rate
 
@@ -206,7 +206,7 @@ reported 63 for UID 710 and 253 for root in 20 sweeps each. That control
 separates the ordinary unprivileged kernel limit from the typed grants on
 the secure image.
 
-See `results/spikes/demo-policy/priority-boundaries.txt` and the
+See [spikes/demo-policy/priority-boundaries.txt](../results/evidence/spikes/demo-policy/priority-boundaries.txt) and the
 [QNX 8.0 priority-range documentation](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.prog/topic/overview_Priority_range.html).
 
 ### Trusted road facts and operator authority
@@ -231,6 +231,6 @@ The bridge lowers both soft and hard limits during initialization, before
 opening its supervisor or network connections. A failed limit check stops
 startup. The installed limits are recorded in each run's `logs/gproxy.err`.
 
-Evidence is in `results/hardening/channel-policy.txt` and
-`results/hardening/pilot-zone.txt`. See the QNX 8
+Evidence is in [hardening/channel-policy.txt](../results/evidence/hardening/channel-policy.txt) and
+[hardening/pilot-zone.txt](../results/evidence/hardening/pilot-zone.txt). See the QNX 8
 [security policy language](https://qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/secpol_language.html).

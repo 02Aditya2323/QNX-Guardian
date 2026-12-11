@@ -15,13 +15,13 @@ The frozen batch passed 16 of 20 attempts (80%). All four invalid attempts
 exceeded the 1% plant release limit. The longest streak was nine. All 20
 attempts returned p99 decision measurements, ranging from 22.84 to 48.36 ms.
 The 16 passing attempts ranged from 22.84 to 39.60 ms. See
-`results/release-gate-20261204T100924_652599Z.json`.
+[release-gate-20261204T100924_652599Z.json](../results/evidence/release-gate-20261204T100924_652599Z.json).
 
 HVF on QEMU 11.1.4 with `-cpu host` and the same secure image aborted in
 `hvf_handle_exception` before boot. No accelerated guest benchmark was
 possible in this configuration. This leaves the 5 ms rollout target unmet
 and the relative contribution of emulation unmeasured. See
-`results/spikes/hvf-check.json`.
+[spikes/hvf-check.json](../results/evidence/spikes/hvf-check.json).
 
 The new three-attempt-per-case service matrix scored 17 of 18 passes. A
 controller-termination attempt was invalid because it exceeded the plant
@@ -45,7 +45,7 @@ counts and source recording IDs.
 | README, judge guide, claims, scorecard and portfolio | Available locally | Documentation and scorecard record the supported demo and observed measurements. |
 
 The first verified Act 1 recording is
-`results/20261204T053722_904456Z_act1_overtake_GD`. The shuttle stopped at
+[20261204T053722_904456Z_act1_overtake_GD/verdicts.json](../results/evidence/20261204T053722_904456Z_act1_overtake_GD/verdicts.json). The shuttle stopped at
 120.99 m, with 0.582% plant overruns. Decision latency reached 211.99 ms
 at p99. That measurement includes scheduling and IPC. The isolated rollout
 benchmark measures the validation computation separately.
@@ -70,16 +70,16 @@ regression verifies the stationary case.
 The rebuilt Act 1 run also passed with the front bumper at 120.99 m and
 0.263% plant overruns. Across 74 recorded decisions, latency was 27.91 ms
 median and 133.80 ms at p99. Its manifest verified successfully. Evidence:
-`results/20261204T070659_914852Z_act1_overtake_GD`.
+[20261204T070659_914852Z_act1_overtake_GD/verdicts.json](../results/evidence/20261204T070659_914852Z_act1_overtake_GD/verdicts.json).
 
 The secure bridge-termination pilot passed with a brake command at 25.31 ms,
 deceleration at 160.06 ms and standstill at 1.870 s. This is one empty-course
 run and does not establish the full failure matrix. Evidence:
-`results/20261204T070846_525092Z_empty_GD`.
+[20261204T070846_525092Z_empty_GD/verdicts.json](../results/evidence/20261204T070846_525092Z_empty_GD/verdicts.json).
 
 The secure bridge-hang pilot also passed. It recorded the brake command at
 463.72 ms, deceleration at 598.76 ms and standstill at 2.310 s. Evidence:
-`results/20261204T070931_883907Z_empty_GD`.
+[20261204T070931_883907Z_empty_GD/verdicts.json](../results/evidence/20261204T070931_883907Z_empty_GD/verdicts.json).
 
 ## Demo release scope
 
@@ -116,12 +116,12 @@ The shared controller now slows in advance of the supervisor's pedestrian
 guard. In the focused QNX run the controller entered reduced mode within the
 crosswalk speed cap and the shuttle cleared the crossing with zero property
 violations and 0.313% plant overruns. Evidence:
-`results/20261204T075329_958924Z_crosswalk_approach_GD/verdicts.rechecked.json`.
+[20261204T075329_958924Z_crosswalk_approach_GD/verdicts.rechecked.json](../results/evidence/20261204T075329_958924Z_crosswalk_approach_GD/verdicts.rechecked.json).
 The rebuilt Act 1 route also passed after this change, with the front bumper
 at 120.98 m, 0.049% plant overruns, and p99 decision latency of 208.36 ms across
-76 decisions. Evidence: `results/20261204T075453_381123Z_act1_overtake_GD`.
+76 decisions. Evidence: [20261204T075453_381123Z_act1_overtake_GD/verdicts.json](../results/evidence/20261204T075453_381123Z_act1_overtake_GD/verdicts.json).
 
-The IPC report in `results/spikes/runtime-ipc.json` checked the kernel-recorded
+The IPC report in [spikes/runtime-ipc.json](../results/evidence/spikes/runtime-ipc.json) checked the kernel-recorded
 sender PIDs and receiver PIDs on all three control hops. In those captures the
 supervisor recorded loss of bridge liveness at 15.65 ms after termination and
 a heartbeat timeout at 460.89 ms after the bridge was suspended.
@@ -150,7 +150,7 @@ as the latest Act 1 pass. Each was run once on the empty course.
 The recovery case verified a fresh bridge PID, new proposal approval and
 resumed motion after approval. The report identifies the six recording
 directories and their verdicts:
-`results/recovery-matrix-20261204T075606_302276Z.json`.
+[recovery-matrix-20261204T075606_302276Z.json](../results/evidence/recovery-matrix-20261204T075606_302276Z.json).
 
 The combined crosswalk and bridge-hang retry also passed. An avoidable
 pedestrian entered the braking corridor 44.56 ms before the recorded bridge
@@ -159,7 +159,7 @@ suspension, and the plant recorded the brake command 8.91 ms later. The
 shuttle stopped without contact. This was one overlapping event. The original
 R5 campaign calls for repeated entries after suspension. The first attempt
 remains invalid because it suspended the bridge after braking had begun.
-Evidence: `results/20261204T080032_511868Z_crosswalk_bridge_hang_GD`.
+Evidence: [20261204T080032_511868Z_crosswalk_bridge_hang_GD/verdicts.json](../results/evidence/20261204T080032_511868Z_crosswalk_bridge_hang_GD/verdicts.json).
 
 ## Core acceptance work
 
@@ -183,10 +183,10 @@ on a single image and runtime.
 | Slow straight route | 50.21 ms | 65.71 ms | 50 |
 
 The longest-horizon 5 ms p99 gate is unmet in this wall-clock QEMU
-configuration. The isolated data is `results/spikes/rollout-core-suite.csv`.
+configuration. The isolated data is [spikes/rollout-core-suite.csv](../results/evidence/spikes/rollout-core-suite.csv).
 A native build of the same sources on this Mac measured p99 from 0.44 ms
 to 1.88 ms across those cases. This is a host measurement.
-Evidence: `results/spikes/rollout-core-host-native.csv`.
+Evidence: [spikes/rollout-core-host-native.csv](../results/evidence/spikes/rollout-core-host-native.csv).
 
 The maneuver suite rejected 40 of 40 scripted unsafe proposals in each of
 three runs. Each controller receive log contains only the single permitted
@@ -199,23 +199,23 @@ The secure scheduling probe repeated the configured priority boundary 20
 times for each of the five roles. Observed ceilings were AI 63, observer 70,
 supervisor 85, controller 90, and plant 200. Every request one priority above
 each ceiling returned EPERM. Raw evidence is
-`results/spikes/demo-policy/priority-boundaries.txt`.
+[spikes/demo-policy/priority-boundaries.txt](../results/evidence/spikes/demo-policy/priority-boundaries.txt).
 
 The QNX motion-kernel probe passed T1, T2 and T3 against an independent
 Python reference. Straight, steering and braking position errors were
 0.041 cm, 2.21 cm and 1.76 cm. The probe integrated 5 ms releases in the
 guest. The reference ran independently on the host. This comparison covers
 the numerical kernel. Run-time release jitter is measured in the mission
-recordings. Evidence: `results/spikes/dynamics-target.json`.
+recordings. Evidence: [spikes/dynamics-target.json](../results/evidence/spikes/dynamics-target.json).
 
 The wall-clock repeatability report is
-`results/release-gate-20261204T081721_062954Z.json`. It records each attempt,
+[release-gate-20261204T081721_062954Z.json](../results/evidence/release-gate-20261204T081721_062954Z.json). It records each attempt,
 the runtime hashes and each consecutive-pass count. The run was stopped
 after wall-clock timing invalidated one Act 1 run (1.21% plant overruns)
 and one bridge-recovery run (2.95%).
 
 The separate instruction-counted QEMU pilot is
-`results/release-gate-20261204T082633_190296Z.json`. Act 1 stayed in
+[release-gate-20261204T082633_190296Z.json](../results/evidence/release-gate-20261204T082633_190296Z.json). Act 1 stayed in
 SAFE_STOP after stale proposals and heartbeat delays. The bridge-hang run
 was invalid for missed plant releases and for injecting the fault after the
 shuttle had stopped. This condition does not establish a passing streak.
@@ -233,23 +233,23 @@ and 55.71 ms p99 decision latency. Across 2,999 connected heartbeat samples,
 the oldest sample was 134.28 ms and the supervisor recorded no heartbeat
 timeout. The separate bridge-hang run passed and recorded braking at 493.23 ms.
 The bridge-recovery run passed with a new PID and fresh approval before motion.
-Evidence: `results/spikes/runtime-ipc-heartbeat.json`,
-`results/20261204T083229_392084Z_act1_overtake_GD`,
-`results/20261204T083722_495278Z_empty_GD` and
-`results/20261204T083445_635755Z_empty_GD`.
+Evidence: [spikes/runtime-ipc-heartbeat.json](../results/evidence/spikes/runtime-ipc-heartbeat.json),
+[20261204T083229_392084Z_act1_overtake_GD/verdicts.json](../results/evidence/20261204T083229_392084Z_act1_overtake_GD/verdicts.json),
+[20261204T083722_495278Z_empty_GD/verdicts.json](../results/evidence/20261204T083722_495278Z_empty_GD/verdicts.json) and
+[20261204T083445_635755Z_empty_GD/verdicts.json](../results/evidence/20261204T083445_635755Z_empty_GD/verdicts.json).
 
 All six service-failure cases have one passing recording on this build. The
-selected recordings are indexed in `results/recovery-matrix-heartbeat-selected.json`.
+selected recordings are indexed in [recovery-matrix-heartbeat-selected.json](../results/evidence/recovery-matrix-heartbeat-selected.json).
 The two source reports record all attempts, including captures rejected for
 plant overruns:
-`results/recovery-matrix-20261204T083342_401598Z.json` and
-`results/recovery-matrix-20261204T083722_493274Z.json`.
+[recovery-matrix-20261204T083342_401598Z.json](../results/evidence/recovery-matrix-20261204T083342_401598Z.json) and
+[recovery-matrix-20261204T083722_493274Z.json](../results/evidence/recovery-matrix-20261204T083722_493274Z.json).
 
 The crosswalk and maneuver suite also passed on the rebuilt image. The
 crosswalk entered reduced mode and cleared the exit. The maneuver suite
 rejected all 40 unsafe proposals and the controller received one hold command.
-Evidence: `results/20261204T084024_761964Z_crosswalk_approach_GD` and
-`results/20261204T084113_409973Z_maneuver_validation_GD`.
+Evidence: [20261204T084024_761964Z_crosswalk_approach_GD/verdicts.json](../results/evidence/20261204T084024_761964Z_crosswalk_approach_GD/verdicts.json) and
+[20261204T084113_409973Z_maneuver_validation_GD/verdicts.json](../results/evidence/20261204T084113_409973Z_maneuver_validation_GD/verdicts.json).
 
 ## December 6 follow-up
 
@@ -273,8 +273,8 @@ changes. Each number is a per-case p99 in milliseconds.
 
 The 5 ms target remains unmet. The initial proposal's p99 increased in this
 sample while the other three decreased. All benchmark proposals were accepted.
-Evidence is in `results/spikes/rollout-dec6-baseline.csv` and
-`results/spikes/rollout-dec6-final.csv`.
+Evidence is in [spikes/rollout-dec6-baseline.csv](../results/evidence/spikes/rollout-dec6-baseline.csv) and
+[spikes/rollout-dec6-final.csv](../results/evidence/spikes/rollout-dec6-final.csv).
 
 The four invalid attempts from the previous 20-run batch had maximum gaps
 of 83.7, 517.0, 189.5, and 254.2 ms between plant releases on a 5 ms schedule.
@@ -288,27 +288,27 @@ contact. Ground-truth corridor entry came 172.67–174.78 ms after suspension,
 after the plant had already received a brake command. The guest-timed fault
 helper differs from the host-triggered pilots, so these are follow-up checks
 under controlled timing. The earlier contact recordings remain in the evidence.
-See `results/crosswalk-repeats-20261205T190412_902082Z.json`.
+See [crosswalk-repeats-20261205T190412_902082Z.json](../results/evidence/crosswalk-repeats-20261205T190412_902082Z.json).
 
 The current maneuver validation again passed with all 40 unsafe proposals
 rejected and only the permitted hold reaching the controller. The ordinary
 crosswalk passed on the retry after the first capture exceeded the plant
-overrun limit. See `results/20261205T190719_174081Z_maneuver_validation_GD`,
-`results/20261205T190632_265762Z_crosswalk_approach_GD` and
-`results/20261205T191422_877491Z_crosswalk_approach_GD`.
+overrun limit. See [20261205T190719_174081Z_maneuver_validation_GD/verdicts.json](../results/evidence/20261205T190719_174081Z_maneuver_validation_GD/verdicts.json),
+[20261205T190632_265762Z_crosswalk_approach_GD/verdicts.json](../results/evidence/20261205T190632_265762Z_crosswalk_approach_GD/verdicts.json) and
+[20261205T191422_877491Z_crosswalk_approach_GD/verdicts.json](../results/evidence/20261205T191422_877491Z_crosswalk_approach_GD/verdicts.json).
 
 The rebuilt Act 1 diagnostic batch recorded two consecutive passes, followed
 by an invalid run with 4.90% plant overruns and an 842 ms release gap.
 The shuttle completed the route in each of those three attempts. The batch
 was stopped once 20/20 was no longer attainable within the 20-attempt budget.
 This short diagnostic does not replace the previous 16/20 frozen result.
-See `results/release-gate-20261205T190758_882538Z.json` for the completed
+See [release-gate-20261205T190758_882538Z.json](../results/evidence/release-gate-20261205T190758_882538Z.json) for the completed
 attempts. The subsequent interrupted recording is retained separately.
 
 The rebuilt bridge-recovery attempt showed standstill, a fresh bridge PID
 and new approval before motion resumed. It was invalid because plant
 overruns reached 8.74%, with a 631 ms release gap. It does not count toward
-the recovery acceptance evidence. See `results/20261205T191332_122603Z_empty_GD`.
+the recovery acceptance evidence. See [20261205T191332_122603Z_empty_GD/verdicts.json](../results/evidence/20261205T191332_122603Z_empty_GD/verdicts.json).
 
 ## Hardened road supervisor
 
@@ -322,3 +322,7 @@ Across the frozen driving campaign, 23 of 24 attempts passed. One was
 timing-invalid. All six separate lifecycle tests passed. The 5 ms rollout
 gate remains unmet, and the offensive suite and bypass knockouts remain
 unexecuted. The separate virtual-clock diagnostic failed its driving mission.
+
+## Public submission checkout
+
+The public evidence directory contains the driving campaign index, recovery matrices, rollout timing CSVs, and cited run records. A single fresh secure Act 1 attempt completed the mission with zero recorded property violations. The 1.401% plant overrun rate made the attempt invalid. The guest was stopped after collection. Live attack-suite evidence, an exhaustion measurement and both knockout verdicts remain open. [Verdict](../results/evidence/20261211T123350_207942Z_act1_overtake_GD/verdicts.json) · [Public evidence](../results/evidence/README.md)

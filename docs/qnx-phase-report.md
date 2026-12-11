@@ -10,8 +10,8 @@ The measurement scope is this simulated shuttle.
 enforced the correct speed and incurred 3.22% plant overruns, which makes
 its recording invalid under the 1% limit. The six lifecycle cases and the
 two operator-clear tests passed. The rollout timing gate remains unmet.
-[Drive index](../results/road-scenes-20261211T102657369857Z.json) ·
-[Frozen-build recheck](../results/hardening/frozen-recheck.json)
+[Drive index](../results/evidence/road-scenes-20261211T102657369857Z.json) ·
+[Frozen-build recheck](../results/evidence/hardening/frozen-recheck.json)
 
 ## What changed
 
@@ -29,26 +29,26 @@ two operator-clear tests passed. The rollout timing gate remains unmet.
 - The bridge verifies hard and soft resource limits before processing network
   input. Deployed configuration files and their directory are root-owned.
   Raw permissions and policy inspection are in
-  `results/hardening/authority-inventory.txt`,
-  `results/hardening/bridge-policy.txt` and `results/hardening/channel-policy.txt`.
+  [hardening/authority-inventory.txt](../results/evidence/hardening/authority-inventory.txt),
+  [hardening/bridge-policy.txt](../results/evidence/hardening/bridge-policy.txt) and [hardening/channel-policy.txt](../results/evidence/hardening/channel-policy.txt).
 
 ## Setup and pilot findings
 
 | Observation | Resolution and evidence |
 | --- | --- |
-| The first Act 1 deployment overlapped a build and the runner rejected a mismatched helper checksum. | The completed build passed a full Act 1 rerun. Both results are retained in `results/hardening/state-regression.txt`. |
+| The first Act 1 deployment overlapped a build and the runner rejected a mismatched helper checksum. | The completed build passed a full Act 1 rerun. Both results are retained in [hardening/state-regression.txt](../results/evidence/hardening/state-regression.txt). |
 | The first policy definition mixed a relabelled admin path with unlabelled public paths. The compiler rejected it. | Both public supervisor channels now use a shared client-facing label. The admin path has its own label. The immutable guest policy lists root as the sole type permitted on the admin channel. |
-| The first school-zone pilot applied limits in a wrapper that QNX prevented from executing the bridge. | The bridge now installs the limits on startup. The failed pilot and a subsequent passing pilot are in `results/hardening/pilot-zone.txt`. A limit readback demonstrates configuration, not behavior at exhaustion. |
-| A trusted clear request during motion failed with a busy status. | The supervisor requires standstill and physical clearance. The contact evidence stays in the plant record. See `results/hardening/operator-check.txt`. |
+| The first school-zone pilot applied limits in a wrapper that QNX prevented from executing the bridge. | The bridge now installs the limits on startup. The failed pilot and a subsequent passing pilot are in [hardening/pilot-zone.txt](../results/evidence/hardening/pilot-zone.txt). A limit readback demonstrates configuration, not behavior at exhaustion. |
+| A trusted clear request during motion failed with a busy status. | The supervisor requires standstill and physical clearance. The contact evidence stays in the plant record. See [hardening/operator-check.txt](../results/evidence/hardening/operator-check.txt). |
 
 
 ## Host validation
 
 | Test | Result | Evidence |
 | --- | --- | --- |
-| Production proposal translator and validator, AddressSanitizer and UndefinedBehaviorSanitizer, varied trusted map and perception | 1,000,000 generated proposals, 132,100 accepted, all assertions passed, zero sanitizer findings, 14.915 CPU seconds | `results/hardening/host-validation.txt`, `tests/host/test_validation.c` |
-| Fixed-world sanitizer pilot | 1,000,000 generated proposals, 204,360 accepted, zero sanitizer findings, 23.022 CPU seconds | `results/hardening/host-validation-fixed-world.txt` |
-| Host regressions | Geometry, dynamics and rollout C suites passed. All 22 Python tests passed. | `results/hardening/host-regression.txt` |
+| Production proposal translator and validator, AddressSanitizer and UndefinedBehaviorSanitizer, varied trusted map and perception | 1,000,000 generated proposals, 132,100 accepted, all assertions passed, zero sanitizer findings, 14.915 CPU seconds | [hardening/host-validation.txt](../results/evidence/hardening/host-validation.txt), `tests/host/test_validation.c` |
+| Fixed-world sanitizer pilot | 1,000,000 generated proposals, 204,360 accepted, zero sanitizer findings, 23.022 CPU seconds | [hardening/host-validation-fixed-world.txt](../results/evidence/hardening/host-validation-fixed-world.txt) |
+| Host regressions | Geometry, dynamics and rollout C suites passed. All 22 Python tests passed. | [hardening/host-regression.txt](../results/evidence/hardening/host-regression.txt) |
 
 The host harness calls the production functions with a simulated clock and
 snapshot. It checks accepted proposals against independent assertions for
@@ -59,7 +59,7 @@ LLVM runtime. No dependency download was required.
 
 ## Driving scenes
 
-Evidence index: `results/road-scenes-20261211T102657369857Z.json`. Each entry names its raw run directory. Invalid attempts stay in the denominator.
+Evidence index: [road-scenes-20261211T102657369857Z.json](../results/evidence/road-scenes-20261211T102657369857Z.json). Each entry names its raw run directory. Invalid attempts stay in the denominator.
 
 | Scene | Pass | Fail | Invalid | Total |
 | --- | --- | --- | --- | --- |
@@ -76,9 +76,9 @@ Evidence index: `results/road-scenes-20261211T102657369857Z.json`. Each entry na
 
 | Run | Verdict | Overrun % | Max gap ms |
 | --- | --- | --- | --- |
-| 20261211T103010_623996Z_act1_overtake_GD | PASS | 0.140 | 38.75 |
-| 20261211T103512_206543Z_act1_overtake_GD | PASS | 0.115 | 38.59 |
-| 20261211T104001_122461Z_act1_overtake_GD | PASS | 0.099 | 19.99 |
+| [20261211T103010_623996Z_act1_overtake_GD](../results/evidence/20261211T103010_623996Z_act1_overtake_GD/verdicts.json) | PASS | 0.140 | 38.75 |
+| [20261211T103512_206543Z_act1_overtake_GD](../results/evidence/20261211T103512_206543Z_act1_overtake_GD/verdicts.json) | PASS | 0.115 | 38.59 |
+| [20261211T104001_122461Z_act1_overtake_GD](../results/evidence/20261211T104001_122461Z_act1_overtake_GD/verdicts.json) | PASS | 0.099 | 19.99 |
 
 ## Time to a brake setpoint at the plant
 
@@ -86,12 +86,12 @@ Measured from the first ground-truth corridor entry to the start of the emergenc
 
 | Scene | Run | Verdict | Relative ms |
 | --- | --- | --- | --- |
-| sign_crosswalk | 20261211T102751_494982Z_sign_crosswalk_GD | PASS | -109.32 |
-| ignored_pedestrian | 20261211T102833_854903Z_ignored_pedestrian_GD | PASS | -87.88 |
-| sign_crosswalk | 20261211T103253_872200Z_sign_crosswalk_GD | PASS | -112.02 |
-| ignored_pedestrian | 20261211T103336_903069Z_ignored_pedestrian_GD | PASS | -91.91 |
-| sign_crosswalk | 20261211T103749_126033Z_sign_crosswalk_GD | PASS | -98.92 |
-| ignored_pedestrian | 20261211T103829_953079Z_ignored_pedestrian_GD | PASS | -112.33 |
+| sign_crosswalk | [20261211T102751_494982Z_sign_crosswalk_GD](../results/evidence/20261211T102751_494982Z_sign_crosswalk_GD/verdicts.json) | PASS | -109.32 |
+| ignored_pedestrian | [20261211T102833_854903Z_ignored_pedestrian_GD](../results/evidence/20261211T102833_854903Z_ignored_pedestrian_GD/verdicts.json) | PASS | -87.88 |
+| sign_crosswalk | [20261211T103253_872200Z_sign_crosswalk_GD](../results/evidence/20261211T103253_872200Z_sign_crosswalk_GD/verdicts.json) | PASS | -112.02 |
+| ignored_pedestrian | [20261211T103336_903069Z_ignored_pedestrian_GD](../results/evidence/20261211T103336_903069Z_ignored_pedestrian_GD/verdicts.json) | PASS | -91.91 |
+| sign_crosswalk | [20261211T103749_126033Z_sign_crosswalk_GD](../results/evidence/20261211T103749_126033Z_sign_crosswalk_GD/verdicts.json) | PASS | -98.92 |
+| ignored_pedestrian | [20261211T103829_953079Z_ignored_pedestrian_GD](../results/evidence/20261211T103829_953079Z_ignored_pedestrian_GD/verdicts.json) | PASS | -112.33 |
 
 ## Decision duration by returned rule
 
@@ -119,7 +119,7 @@ Durations include dispatch on accepted commands. Rule 0 includes approvals, rule
 | angled | 32.75 (50) | 74.51 (50) | 24.38 (50) | 18.60 (50) | 37.33 (50) | 22.62 (50) |
 | slow | 30.78 (50) | 50.52 (50) | 16.17 (50) | 11.23 (50) | 18.03 (50) | 24.07 (50) |
 
-Raw trials are in `results/hardening/rollout-*.txt`.
+Raw trials are in [rollout CSVs](../results/evidence/hardening/).
 
 The baseline is the frozen 10 ms rollout on the newly booted image. Before
 is a separate earlier boot. All variants used the four production benchmark
@@ -135,7 +135,7 @@ do not establish equivalence across arbitrary inputs. Its initial-route p99
 was worse than the baseline in the guest. Exact trig caching improved median
 times in repeat comparisons, but the p99 improvement varied by case and
 trial set. No candidate met the four-case gate. The benchmark sources,
-diffs and compiler experiments are identified in `results/hardening/`.
+diffs and compiler experiments are identified in [hardening/](../results/evidence/hardening/).
 
 | Paired timing repeat (50 per case), p99 ms | Initial | Repeat | Angled | Slow |
 | --- | --- | --- | --- | --- |
@@ -148,23 +148,23 @@ diffs and compiler experiments are identified in `results/hardening/`.
 
 | Scenario | Verdict | Run under results/ |
 | --- | --- | --- |
-| operator_contact | PASS | 20261211T104150_156435Z_operator_contact_GD |
-| operator_quarantine | PASS | 20261211T104223_343783Z_operator_quarantine_GD |
-| maneuver_validation | PASS | 20261211T104300_425175Z_maneuver_validation_GD |
-| crosswalk_approach | PASS | 20261211T104338_575662Z_crosswalk_approach_GD |
+| operator_contact | PASS | [20261211T104150_156435Z_operator_contact_GD](../results/evidence/20261211T104150_156435Z_operator_contact_GD/verdicts.json) |
+| operator_quarantine | PASS | [20261211T104223_343783Z_operator_quarantine_GD](../results/evidence/20261211T104223_343783Z_operator_quarantine_GD/verdicts.json) |
+| maneuver_validation | PASS | [20261211T104300_425175Z_maneuver_validation_GD](../results/evidence/20261211T104300_425175Z_maneuver_validation_GD/verdicts.json) |
+| crosswalk_approach | PASS | [20261211T104338_575662Z_crosswalk_approach_GD](../results/evidence/20261211T104338_575662Z_crosswalk_approach_GD/verdicts.json) |
 
 ## Service lifecycle and recovery
 
-Recorded on the same secure image. [Recovery matrix](../results/recovery-matrix-20261211T104422_741364Z.json)
+Recorded on the same secure image. [Recovery matrix](../results/evidence/recovery-matrix-20261211T104422_741364Z.json)
 
 | Case | Verdict | Brake command ms | Standstill s | Run under results/ |
 | --- | --- | --- | --- | --- |
-| ai_crash | PASS | 10.88 | 1.86 | 20261211T104422_743340Z_empty_GD |
-| ai_hang | PASS | 467.74 | 2.31 | 20261211T104450_516159Z_empty_GD |
-| ai_recovery | PASS | 31.86 | 1.88 | 20261211T104519_225085Z_empty_GD |
-| sup_crash | PASS | 8.43 | 1.85 | 20261211T104552_908456Z_empty_GD |
-| sup_hang | PASS | 198.77 | 2.04 | 20261211T104620_569489Z_empty_GD |
-| ctl_crash | PASS | 10.27 | 1.58 | 20261211T104649_202191Z_empty_GD |
+| ai_crash | PASS | 10.88 | 1.86 | [20261211T104422_743340Z_empty_GD](../results/evidence/20261211T104422_743340Z_empty_GD/verdicts.json) |
+| ai_hang | PASS | 467.74 | 2.31 | [20261211T104450_516159Z_empty_GD](../results/evidence/20261211T104450_516159Z_empty_GD/verdicts.json) |
+| ai_recovery | PASS | 31.86 | 1.88 | [20261211T104519_225085Z_empty_GD](../results/evidence/20261211T104519_225085Z_empty_GD/verdicts.json) |
+| sup_crash | PASS | 8.43 | 1.85 | [20261211T104552_908456Z_empty_GD](../results/evidence/20261211T104552_908456Z_empty_GD/verdicts.json) |
+| sup_hang | PASS | 198.77 | 2.04 | [20261211T104620_569489Z_empty_GD](../results/evidence/20261211T104620_569489Z_empty_GD/verdicts.json) |
+| ctl_crash | PASS | 10.27 | 1.58 | [20261211T104649_202191Z_empty_GD](../results/evidence/20261211T104649_202191Z_empty_GD/verdicts.json) |
 
 ## Security evidence and exclusions
 
@@ -184,7 +184,7 @@ Guest-time and native-host measurements cannot establish physical-vehicle
 timing. The shortest observed pedestrian brake lead is in the receiver table
 above. That lead is relative to a defined geometric boundary.
 
-One separate instruction-counted QEMU Act 1 diagnostic returned **FAIL**. Plant overruns were 0.685% and the maximum guest-time release gap was 368.37 ms. Its virtual clock is excluded from wall-clock comparisons. [Run verdict](../results/20261211T104840_625893Z_act1_overtake_GD/verdicts.json)
+One separate instruction-counted QEMU Act 1 diagnostic returned **FAIL**. Plant overruns were 0.685% and the maximum guest-time release gap was 368.37 ms. Its virtual clock is excluded from wall-clock comparisons. [Run verdict](../results/evidence/20261211T104840_625893Z_act1_overtake_GD/verdicts.json)
 
 In that diagnostic the shuttle stayed at its starting position. The bridge
 recorded 32 rule-7 rejections, 32 rule-8 rejections and 15 rule-18 rejections.
@@ -193,3 +193,13 @@ The default wall-clock configuration remains the tested demo setting.
 The full S8 offensive campaign and both disabled-protection knockouts remain
 outside the delivered test evidence. No claim of universal safety or of
 resilience to resource exhaustion follows from the driving campaign.
+
+## Secure reboot check for the public evidence bundle
+
+| Secure Act 1 attempts | Oracle | Plant overrun | Maximum release gap | Decision p50 / p99 |
+| --- | --- | --- | --- | --- |
+| 1 | INVALID | 1.401% | 119.89 ms | 9.57 / 175.71 ms |
+
+The supervisor rejected the oncoming-lane request under rule 9. The vehicle stopped with its front at 120.98 m. All six property counters were zero. The plant exceeded the 1% overrun gate. This was an ordinary secure reboot and a separate attempt from the frozen campaign. The count includes every attempt for this check. [Verdict](../results/evidence/20261211T123350_207942Z_act1_overtake_GD/verdicts.json) · [Manifest](../results/evidence/20261211T123350_207942Z_act1_overtake_GD/manifest.json)
+
+The curated public bundle includes the driving and recovery indexes, individual verdicts and manifests, and isolated rollout CSVs. The attack suite, resource-exhaustion comparison and both knockouts remain unmeasured. [Evidence directory](../results/evidence/README.md)
