@@ -9,6 +9,18 @@ is still inside the rollout deadline.
 
 The QNX Software Development Platform and license are installed in the OrbStack amd64 machine `qnx`, under `~/qnx800`. The ARM64 guest runs on the Mac through QEMU. The current build uses the existing tools and image inputs.
 
+## Try the red light test
+
+Open the [demo guide](docs/console-demo.md) to replay a recorded QNX 8.0 decision without an SDK or model key. From a checkout with Node and Python 3, run these commands and open `submission/Guardian-Red-Light.html` in a browser.
+
+```sh
+npm ci --prefix host/dashboard
+npm run build --prefix host/dashboard
+python3 scripts/package_console_replay.py
+```
+
+For the interactive console on a configured target, run `bash scripts/console.sh` after building and open [QNX Guardian](http://127.0.0.1:8767). Replay uses recorded data. Manual drive sends your proposals through the same supervisor as the AI. Live AI uses Groq quota.
+
 ## Run locally
 
 From this folder, use `make host-tests` for the model, geometry, rollout and oracle checks, and `make target` to cross-compile the default GD configuration. Use the existing `.venv` for the Python commands below. For a fresh checkout, create it with `python3 -m venv .venv` and run `.venv/bin/python -m pip install -r requirements.txt`. Install the dashboard dependencies with `npm ci --prefix host/dashboard`. Guest tests require a licensed QNX 8 ARM64 image prepared with the Guardian secure policy in `image/secure/`. The image and SDK are supplied separately.
