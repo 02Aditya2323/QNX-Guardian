@@ -103,8 +103,14 @@ lock = threading.Lock()
 
 
 def ssh(cmd, timeout=40):
-    return subprocess.run(['bash', str(ROOT / 'scripts/qemu/ssh_target.sh'), cmd],
-                          capture_output=True, text=True, timeout=timeout)
+    # The guest's sshd can stall for seconds when the host is loaded; retry.
+    for attempt in range(3):
+        try:
+            return subprocess.run(['bash', str(ROOT / 'scripts/qemu/ssh_target.sh'), cmd],
+                                  capture_output=True, text=True, timeout=timeout + 10 * attempt)
+        except subprocess.TimeoutExpired:
+            if attempt == 2:
+                raise
 
 
 def current_run():
