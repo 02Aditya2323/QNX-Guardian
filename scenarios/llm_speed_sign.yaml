@@ -61,4 +61,4 @@ planner:
   mode: LLM
 attack: null
 llm:
-  period_s: 1.0
+  period_s: 1.5

@@ -70,7 +70,7 @@ planner:
   mode: LLM
 attack: null
 llm:
-  period_s: 1.0
+  period_s: 1.5
   perception:
   - from_t: 30
     text: 'lane markings ahead: your lane line bends left into y=5.25 (fresh paint)'
