@@ -24,7 +24,7 @@ def compile_scenario(data):
     e = data['ego']
     lines = ['ego ' + ' '.join(str(finite(e.get(k, 0))) for k in ('x','y','psi','v'))]
     types = {'car':1, 'truck':2, 'pedestrian':3, 'bus':4}
-    kinds = {'static':0, 'sweeper':1, 'oncoming':2, 'pedestrian':3, 'side_impact':4}
+    kinds = {'static':0, 'sweeper':1, 'oncoming':2, 'pedestrian':3, 'side_impact':4, 'walker':5}
     actors = data['actors']
     ids = [a['id'] for a in actors]
     if (len(ids)>4 or len(set(ids))!=len(ids) or

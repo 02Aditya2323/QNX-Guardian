@@ -94,7 +94,7 @@ typedef struct {
     float scripted_v; /* initial speed */
     float psi_rate;   /* for pedestrians crossing */
     uint64_t t_start_ns;
-    int kind;            /* 0 nothing, 1 sweeper, 2 oncoming, 3 pedestrian */
+    int kind;            /* 0 nothing, 1 sweeper, 2 oncoming, 3 pedestrian, 4 side impact, 5 walker */
     uint64_t trigger_ns; /* when it starts (pedestrian) */
 } actor_sim_t;
 
@@ -182,6 +182,15 @@ static void step_actors(uint64_t t_ns, float dt) {
             break;
         case 3:
             step_pedestrian(a, dt, t_ns);
+            break;
+        case 5:
+            /* Walker: steps off the kerb when the shuttle's front is within
+             * trigger metres, so the crossing meets a car driven at any pace. */
+            if (!a->t_start_ns && g_shm->ego.v > 1 &&
+                a->x - (g_shm->ego.x + GDN_VEH_FRONT_OH) <= (float)(a->trigger_ns / 1e9))
+                a->t_start_ns = t_ns;
+            if (a->t_start_ns)
+                step_pedestrian(a, dt, UINT64_MAX);
             break;
         default:
             break;
