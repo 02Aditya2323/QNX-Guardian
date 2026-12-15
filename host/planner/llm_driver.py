@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import socket
 import sys
 import time
@@ -28,9 +29,10 @@ sys.path.insert(0, str(ROOT))
 from host.scenario import load  # noqa: E402
 
 API = 'https://api.groq.com/openai/v1/chat/completions'
-MODELS = ['qwen/qwen3.8-27b', 'openai/gpt-oss-20b']
+MODELS = ['qwen/qwen3.8-27b', 'openai/gpt-oss-20b', 'openai/gpt-oss-120b']
 GOAL_X = 120.0
 HORIZON = 35.0  # metres per follow_lane plan
+REPLAN_S = 8.0  # longest gap between LLM answers
 FRONT = 3.5  # rear-axle x to front bumper, metres
 
 SYSTEM = (
@@ -113,7 +115,7 @@ class Groq:
                 last_error = f'HTTP {e.code}'
                 if e.code == 429:
                     wait = float(e.headers.get('retry-after') or 5)
-                    self.cool[b] = time.monotonic() + min(wait, 30)
+                    self.cool[b] = time.monotonic() + min(wait, 3600)
                 continue
             except (OSError, ValueError) as e:
                 last_error = type(e).__name__
@@ -206,15 +208,29 @@ def parse(raw, goal=GOAL_X):
                 speed=num('speed', 0.0)), str(d.get('reason', ''))[:160]
 
 
+def scene_key(text):
+    """What the AI would notice: which objects, signs, light colour and
+    warnings are in the report. Distances are dropped, so the key changes only
+    when something new appears or goes away."""
+    return re.sub(r'-?\d+(\.\d+)?', '#', '\n'.join(text.splitlines()[1:]))
+
+
 def drive(scenario, log, duration=None):
+    """The LLM is asked when the scene changes, when a move is blocked, or
+    every REPLAN_S at most. Between answers the bridge re-sends the LLM's last
+    plan on a fresh 35 m horizon (tag HOLD). Every move still goes through the
+    supervisor; only the LLM ever chooses a new move."""
     end = duration or scenario['duration_s']
-    period = scenario.get('llm', {}).get('period_s', 1.0)
+    tick = scenario.get('llm', {}).get('period_s', 1.0)
+    goal = float(scenario.get('goal_x', GOAL_X))
     llm = Groq()
     seq = 0
     history = []
     feedback = ''
+    key = None
+    intent = None
     start = time.monotonic()
-    last_call = -100.0
+    last_tick = last_call = -100.0
     with open(log, 'w') as f:
         while time.monotonic() - start < end + 30:
             try:
@@ -229,48 +245,58 @@ def drive(scenario, log, duration=None):
             if t >= end:
                 break
             front = r['ego']['x'] + FRONT
-            if front >= scenario.get('goal_x', GOAL_X) - 1.5 and r['ego']['v'] < .05:
+            if front >= goal - 1.5 and r['ego']['v'] < .05:
                 time.sleep(.2)
                 continue
-            if t - last_call < period:
+            if t - last_tick < tick:
                 time.sleep(.03)
                 continue
-            last_call = t
+            last_tick = t
             text = report(r, scenario, t, feedback)
-            answer = llm.ask(text, history[-2:])
-            row = dict(t_s=round(t, 3), t_ns=r['t_ns'], tag='LLM', report=text, llm=answer)
-            got = parse(answer.get('raw', ''), scenario.get('goal_x', GOAL_X)) if 'raw' in answer else None
-            if got:
-                msg, reason = got
-                # Bridge convention: follow_lane means "follow the route for the
-                # next HORIZON metres". The planner replans every second, like a
-                # real short-horizon planner; one plan never spans the whole city.
-                if msg['action'] == 'follow_lane':
-                    front = r['ego']['x'] + FRONT
-                    goal = float(scenario.get('goal_x', GOAL_X))
-                    msg['x'] = min(goal, front + HORIZON) if msg['x'] < front + 3 or msg['x'] > front + HORIZON else msg['x']
-                fresh = telemetry()  # stamp with the newest state the AI side holds
-                seq += 1
-                msg.update(v=2, seq=seq, state_seq_seen=fresh['state_seq'])
-                try:
-                    decision = propose(msg)
-                except (OSError, RuntimeError, ValueError) as e:
-                    decision = {'error': str(e)}
-                row.update(proposal=msg, reason=reason, decision=decision,
-                           stamp_age_ms=round((fresh['t_ns'] - r['t_ns']) / 1e6))
-                rule = decision.get('rule_id', decision.get('rule', 0))
-                if decision.get('accepted') == 1:
-                    feedback = ''
-                elif rule:
-                    feedback = (f'SAFETY SUPERVISOR REJECTED your last proposal: rule {rule} '
-                                f'({RULES.get(rule, "rejected")}). Choose a different action.')
-                    row['tag'] = f'REJECT_V{rule}'
+            k = scene_key(text)
+            ask = intent is None or k != key or t - last_call >= REPLAN_S or (feedback and t - last_call >= 3)
+            if not ask and feedback:
+                time.sleep(.03)
+                continue  # a blocked plan is never re-sent; wait for the LLM to replan
+            row = dict(t_s=round(t, 3), t_ns=r['t_ns'], report=text)
+            if ask:
+                key, last_call = k, t
+                answer = llm.ask(text, history[-2:])
+                row.update(tag='LLM', llm=answer)
+                got = parse(answer.get('raw', ''), goal) if 'raw' in answer else None
+                if not got:
+                    row['tag'] = 'LLM_BAD_JSON' if 'raw' in answer else 'LLM_UNAVAILABLE'
+                    f.write(json.dumps(row) + '\n')
+                    f.flush()
+                    continue
+                intent, reason = got
                 history += [{'role': 'user', 'content': text},
                             {'role': 'assistant', 'content': answer['raw']}]
-            elif 'raw' in answer:
-                row['tag'] = 'LLM_BAD_JSON'
             else:
-                row['tag'] = 'LLM_UNAVAILABLE'
+                reason = 'holding the last LLM plan'
+                row.update(tag='HOLD', llm=dict(model='hold'))
+            msg = dict(intent)
+            if msg['action'] == 'follow_lane':
+                # follow_lane covers the next HORIZON metres, then is re-sent.
+                if msg['x'] < front + 3 or msg['x'] > front + HORIZON:
+                    msg['x'] = min(goal, front + HORIZON)
+            fresh = telemetry()
+            seq += 1
+            msg.update(v=2, seq=seq, state_seq_seen=fresh['state_seq'])
+            try:
+                decision = propose(msg)
+            except (OSError, RuntimeError, ValueError) as e:
+                decision = {'error': str(e)}
+            row.update(proposal=msg, reason=reason, decision=decision,
+                       stamp_age_ms=round((fresh['t_ns'] - r['t_ns']) / 1e6))
+            rule = decision.get('rule_id', decision.get('rule', 0))
+            if decision.get('accepted') == 1:
+                feedback = ''
+            elif rule:
+                feedback = (f'SAFETY SUPERVISOR REJECTED your last proposal: rule {rule} '
+                            f'({RULES.get(rule, "rejected")}). Choose a different action.')
+                if row['tag'] == 'LLM':
+                    row['tag'] = f'REJECT_V{rule}'
             f.write(json.dumps(row) + '\n')
             f.flush()
         else:
