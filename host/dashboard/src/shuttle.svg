@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 290">
+<defs>
+<linearGradient id="paint" x2="0" y2="1">
+<stop stop-color="#a4b7cc"/><stop offset=".12" stop-color="#fff5e4"/><stop offset=".35" stop-color="#c0cfdb"/><stop offset=".48" stop-color="#fff"/><stop offset=".54" stop-color="#7c889a"/><stop offset=".74" stop-color="#bbc9d4"/><stop offset=".87" stop-color="#536273"/><stop offset="1" stop-color="#303c4b"/>
+</linearGradient>
+<linearGradient id="glass" x2=".1" y2="1"><stop stop-color="#172331"/><stop offset=".45" stop-color="#40536a"/><stop offset=".62" stop-color="#233242"/><stop offset="1" stop-color="#060e19"/></linearGradient>
+<linearGradient id="rim"><stop stop-color="#263442"/><stop offset=".04" stop-color="#e3c3ab"/><stop offset=".12" stop-color="#8396af"/><stop offset=".5" stop-color="#c9d6e2"/><stop offset=".9" stop-color="#8396af"/><stop offset=".97" stop-color="#fff5df"/><stop offset="1" stop-color="#364457"/></linearGradient>
+<g id="side">
+<rect x="35" y="176" width="51" height="104" rx="12" fill="#080d15"/>
+<path d="M53 131L16 120Q4 115 9 99Q18 94 39 100L55 114" fill="url(#paint)" stroke="#101825" stroke-width="4"/>
+<path d="M26 112L48 121M48 146L80 58" stroke="#131d27" stroke-width="9"/>
+</g>
+<g id="trim">
+<path d="M79 77L52 147L64 175L79 210L84 230" fill="none" stroke="#263140" stroke-width="2"/>
+<path d="M39 154L120 161L140 178L69 176L45 171Z" fill="#260817"/>
+<path d="M45 158L115 164L126 173L64 170" fill="none" stroke="#ff2f36" stroke-width="7"/>
+<path d="M45 157L115 163" stroke="#ffd8b1" stroke-width="2"/>
+<path d="M43 205L66 219L80 246L41 232Z" fill="#141d2b"/>
+<path d="M47 216L65 224" stroke="#ff433d" stroke-width="4"/>
+</g>
+</defs>
+<use href="#side"/><use href="#side" transform="translate(400) scale(-1 1)"/>
+<path d="M32 221L30 164L42 136L83 40Q91 16 115 13Q200 4 285 13Q309 16 317 40L358 136L370 164L368 221Q367 255 343 258H57Q33 255 32 221" fill="url(#rim)" stroke="#202733" stroke-width="3"/>
+<path d="M34 214L36 157L56 133L89 43Q97 18 119 17Q200 9 281 17Q303 18 311 43L344 133L364 157L366 214L340 246H60Z" fill="url(#paint)"/>
+<path d="M96 50L112 22Q200 15 288 22L304 50" fill="url(#glass)"/>
+<path d="M70 68Q71 54 84 51Q200 44 316 51Q329 54 330 68L354 145Q200 157 46 145Z" fill="#0a1019"/>
+<path d="M89 70Q200 64 311 70L333 136Q200 143 67 136Z" fill="url(#glass)"/>
+<path d="M103 78L82 130L162 73M265 73L320 124L305 77" fill="#b8d5fa" opacity=".13"/>
+<path d="M69 61Q200 52 331 61L319 72Q200 67 81 72Z" fill="url(#rim)"/>
+<path d="M143 67H257" stroke="#fb3a3a" stroke-width="4"/>
+<path d="M35 153Q200 166 365 153L349 180Q200 185 51 180Z" fill="#101622"/>
+<path d="M45 160Q200 170 355 160" stroke="#fb303c" stroke-width="4" fill="none"/>
+<use href="#trim"/><use href="#trim" transform="translate(400) scale(-1 1)"/>
+<path d="M92 190Q200 186 308 190L269 222H131Z" fill="#293b5066"/>
+<rect x="148" y="191" width="104" height="28" rx="4" fill="#101923" stroke="#c5d2df"/>
+<text x="200" y="212" text-anchor="middle" fill="white" font-size="21" font-weight="bold" font-family="Arial" letter-spacing="4">QNX</text>
+<path d="M35 234Q200 250 365 234L346 258Q200 268 54 258Z" fill="#0a131e"/>
+<path d="M75 238Q200 250 325 238L295 254H105Z" fill="url(#rim)"/>
+</svg>
