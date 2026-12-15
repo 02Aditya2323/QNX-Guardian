@@ -29,20 +29,24 @@
     <canvas id="view"></canvas>
     <div class="chip" id="chip" hidden><strong id="chip-title"></strong><a id="chip-src" target="_blank" rel="noreferrer"></a><span class="chip-count" id="chip-count"></span></div>
     <div class="brief" id="brief" hidden>
-      <div class="card then">
-        <span class="tag" id="b-when">What happened</span>
-        <h3 id="b-title"></h3>
-        <p id="b-happened"></p>
-        <a id="b-src" target="_blank" rel="noreferrer">Read the report</a>
+      <header class="r-head">
+        <div class="r-year" id="b-year"></div>
+        <div class="r-then">
+          <p class="r-kicker" id="b-kicker"></p>
+          <p class="r-happened" id="b-happened"></p>
+          <a id="b-src" target="_blank" rel="noreferrer">Source report</a>
+        </div>
+      </header>
+      <div class="r-body">
+        <h3 class="r-title" id="b-title"></h3>
+        <p class="r-sub" id="b-sub"></p>
+        <div class="r-chart-wrap" id="b-chart-wrap"><canvas id="b-chart"></canvas></div>
+        <dl class="r-stats" id="b-stats"></dl>
       </div>
-      <div class="link" aria-hidden="true"><span></span></div>
-      <div class="card now" id="b-now-card">
-        <span class="tag">Same trick, on QNX Guardian</span>
-        <h3 id="b-now-title"></h3>
-        <p id="b-now"></p>
-        <p class="b-foot" id="b-foot"></p>
-      </div>
-      <button class="b-close" id="b-close" hidden>Pick another scene</button>
+      <footer class="r-foot">
+        <p id="b-foot"></p>
+        <button class="b-close" id="b-close" hidden>Pick another scene</button>
+      </footer>
     </div>
     <div class="banner" id="banner" role="status" aria-live="assertive"></div>
     <div class="hud">

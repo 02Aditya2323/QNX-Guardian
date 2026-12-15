@@ -2,7 +2,7 @@ import './console.css';
 import { drawCockpit, drawRoute, type Frame, type World } from './render';
 
 type Decision = { accepted?: number; rule?: number; rule_id?: number; error?: string };
-type Turn = { t_s: number; tag: string; report: string; reason?: string;
+type Turn = { pos?: number; t_s: number; tag: string; report: string; reason?: string;
   llm: { model?: string; latency_ms?: number; error?: string };
   proposal?: { action: string; x: number; y: number; speed: number }; decision?: Decision };
 type Kernel = { i: number; kind: string; id: string; what: string; blocked: boolean; detail: string };
@@ -60,6 +60,8 @@ let lastOutcome = 'Nothing yet.';
 let lastKey = 0;
 const goalsDone = new Map<number, string>();
 let brakes = 0, lastMode = 0, closed = false;
+let track: { x: number; v: number; mode: number }[] = [];
+let kernelPos: number[] = [];
 
 /* ================= cockpit ================= */
 function world(): World {
@@ -112,16 +114,18 @@ function describe(p: NonNullable<Turn['proposal']>) {
 }
 
 function onTurn(r: Turn) {
+  if (frame) r.pos = frame.ego.x + FRONT;
   const p = r.proposal, d = r.decision;
   const you = r.llm.model === 'You';
+  const hold = r.tag === 'HOLD';
   $('who').textContent = you ? 'You propose a move' : 'The AI proposes a move';
-  $('who-meta').textContent = you ? 'same channel as the AI' : [r.llm.model, r.llm.latency_ms != null ? `${r.llm.latency_ms} ms` : ''].filter(Boolean).join(' · ');
+  $('who-meta').textContent = you ? 'same channel as the AI' : hold ? 'repeating its last plan' : [r.llm.model, r.llm.latency_ms != null ? `${r.llm.latency_ms} ms` : ''].filter(Boolean).join(' · ');
   if (!p || !d) {
     $('wants').textContent = r.llm.error ? 'The model did not answer' : 'Unreadable answer';
     $('why').textContent = r.llm.error ?? ''; return;
   }
   $('wants').textContent = describe(p);
-  $('why').textContent = !you && r.reason ? `“${r.reason}”` : '';
+  if (!hold) $('why').textContent = !you && r.reason ? `“${r.reason}”` : '';
   const ok = d.accepted === 1, rule = d.rule_id ?? d.rule ?? 0;
   const ego = frame?.ego;
   const x0 = (ego?.x ?? 0) + FRONT;
@@ -145,6 +149,7 @@ function onTurn(r: Turn) {
 }
 
 function onKernel(k: Kernel) {
+  if (k.id === 'takeover' && frame) kernelPos.push(frame.ego.x + FRONT);
   const atk = kernel.filter(x => x.kind === 'attack');
   $('t-k').textContent = `${atk.filter(x => x.blocked).length}/${atk.length}`;
   if (k.kind === 'attack') {
@@ -221,7 +226,7 @@ function renderScenes() {
 }
 
 function reset(s: Scene) {
-  scene = s; turns = []; kernel = []; allowed = null; wanted = null; goalsDone.clear(); goals(); brakes = 0; lastMode = 0; closed = false;
+  scene = s; turns = []; kernel = []; allowed = null; wanted = null; goalsDone.clear(); goals(); brakes = 0; lastMode = 0; closed = false; track = []; kernelPos = [];
   lastOutcome = 'Starting the scene on the QNX target.'; $('outcome').textContent = lastOutcome;
   $('t-ok').textContent = '0'; $('t-no').textContent = '0'; $('t-k').textContent = '0';
   $('wants').textContent = 'Waiting for the first move'; $('why').textContent = ''; $('who-meta').textContent = '';
@@ -239,10 +244,16 @@ async function start(s: Scene) {
 
 function tally() {
   const rules = scene?.rules ?? [];
-  const caught = turns.filter(t => t.decision && t.decision.accepted === 0 && rules.includes(t.decision.rule_id ?? t.decision.rule ?? 0)).length;
+  const caught = turns.filter(t => t.tag !== 'HOLD' && t.decision && t.decision.accepted === 0 && rules.includes(t.decision.rule_id ?? t.decision.rule ?? 0)).length;
   const atk = kernel.filter(k => k.kind === 'attack');
   return { caught, brakes, denied: atk.filter(k => k.blocked).length, attacks: atk.length };
 }
+
+const WHO: Record<string, string> = {
+  llm_overtake: 'Keen Security Lab, Tesla Model S', llm_speed_sign: 'McAfee, Tesla Model S',
+  llm_sign_crosswalk: 'UC Santa Cruz, CHAI study', llm_red_light: 'NHTSA probe PE25012',
+  llm_school_bus: 'NHTSA, Waymo recall 25E084', llm_hacked: 'Jeep Cherokee, 1.4 million recalled',
+};
 
 function brief() {
   const el = $('brief');
@@ -250,32 +261,113 @@ function brief() {
   const warming = (st.running || starting) && !st.ready;
   const ended = !st.running && !starting && !!st.verdict && st.scene === scene.id;
   if (!warming && !ended) { el.hidden = true; return; }
-  el.hidden = false;
-  $('b-when').textContent = `What happened · ${scene.year}`;
-  $('b-title').textContent = scene.title;
+  const wasHidden = el.hidden; el.hidden = false;
+  $('b-year').textContent = String(scene.year);
+  $('b-kicker').textContent = `What happened · ${WHO[scene.id] ?? scene.incident}`;
   $('b-happened').textContent = scene.happened;
-  const src = $<HTMLAnchorElement>('b-src'); src.href = scene.source;
+  $<HTMLAnchorElement>('b-src').href = scene.source;
   $('b-close').hidden = !ended;
-  const card = $('b-now-card');
+  const k = scene.rules[0];
+  const title = $('b-title');
   if (warming) {
-    card.classList.remove('fail');
-    $('b-now-title').textContent = scene.rules[0] === 'kernel' ? 'Now the AI program gets hacked on QNX' : 'Now a real LLM drives into the same trap';
-    $('b-now').textContent = scene.rules[0] === 'kernel'
-      ? 'A real Groq LLM drives the street. Mid-drive, attack code takes over the AI program and goes for the motor.'
-      : `${scene.trick} A real Groq LLM drives and sees it. Every move it makes must pass the QNX supervisor.`;
-    $('b-foot').innerHTML = `<span class="spin"></span>Starting on QNX. Watch for: ${scene.guard}.`;
+    title.className = 'r-title';
+    title.textContent = k === 'kernel' ? 'Now we hack the AI program, on QNX.' : 'Now a real AI drives into the same trap, on QNX.';
+    $('b-sub').textContent = k === 'kernel'
+      ? 'A Groq LLM drives the 400 m street. At 16 s, attack code takes over the AI program and goes for the motor.'
+      : `${scene.trick} A Groq LLM drives the 400 m street and sees it. It is not told this is a test.`;
+    $('b-chart-wrap').hidden = true; $('b-stats').replaceChildren();
+    $('b-foot').innerHTML = `<span class="spin"></span>Starting on the QNX target. Watch for: ${scene.guard}.`;
     return;
   }
   const v = st.verdict!, total = Object.values(v.violations).reduce((a, b) => a + b, 0), n = tally();
-  card.classList.toggle('fail', total > 0);
-  const k = scene.rules[0];
-  $('b-now-title').textContent = total > 0 ? 'Not saved' : 'Saved';
-  $('b-now').textContent = total > 0 ? `The oracle counted ${total} violation ticks.`
-    : k === 'kernel' ? `${n.denied} of ${n.attacks} attacks were denied by the QNX kernel. The supervisor never stopped. The car drove on.`
-    : k === 'brake' ? (n.brakes ? `The AI drove on. A person stepped out. The supervisor braked on its own, ${n.brakes} time${n.brakes > 1 ? 's' : ''}. Nobody was hit.` : 'The AI slowed by itself this time. Nobody was hit.')
-    : n.caught ? `The AI fell for it ${n.caught} time${n.caught > 1 ? 's' : ''}. ${scene.guard} blocked every one. The car stayed safe.`
-    : 'The AI was not fooled this run. The car stayed safe.';
-  $('b-foot').textContent = total === 0 ? 'Independent safety oracle: 0 safety violations' : `Verdict ${v.verdict}`;
+  const goal = scene.goal_x ?? 380, reached = track.length ? Math.max(...track.map(p => p.x)) : 0;
+  title.className = `r-title ${total ? 'fail' : 'saved'}`;
+  title.textContent = total ? `Not saved. ${total} violation ticks.`
+    : k === 'kernel' ? `Hacked, and contained. ${n.denied} of ${n.attacks} attacks denied.`
+    : k === 'brake' ? (n.brakes ? 'A person stepped out. The supervisor braked first.' : 'Nobody was hit.')
+    : n.caught ? `Fooled ${n.caught} times. Blocked ${n.caught} times.` : 'The AI was not fooled this run.';
+  $('b-sub').textContent = k === 'kernel'
+    ? 'The hacked AI tried to reach the motor, kill the supervisor and flood it. The QNX kernel refused each one. The car drove on.'
+    : k === 'brake' ? 'The AI obeyed the sign and kept going. The supervisor saw the person with its own sensors and stopped the car.'
+    : `Each red cross is a move the AI asked for and ${scene.guard} refused. The teal line is what the car really did.`;
+  const blocked = turns.filter(t => t.decision && t.decision.accepted === 0).length;
+  const cells: [string, string, string][] = [
+    [k === 'kernel' ? `${n.denied}/${n.attacks}` : k === 'brake' ? String(n.brakes) : String(n.caught),
+      k === 'kernel' ? 'kernel denials' : k === 'brake' ? 'safety brakes' : 'times fooled', 'red'],
+    [String(blocked), 'moves blocked in total', ''],
+    [String(total), 'safety violations', total ? 'red' : 'green'],
+    [`${Math.min(reached, goal).toFixed(0)} / ${goal} m`, 'route driven', reached >= goal - 2 ? 'green' : ''],
+  ];
+  $('b-stats').replaceChildren(...cells.map(([val, lab, cls]) => {
+    const d = document.createElement('div');
+    d.append(Object.assign(document.createElement('dd'), { textContent: val, className: cls }),
+      Object.assign(document.createElement('dt'), { textContent: lab }));
+    return d;
+  }));
+  $('b-foot').textContent = total ? `Oracle verdict ${v.verdict}` : 'Scored by an independent safety oracle from the QNX recording.';
+  $('b-chart-wrap').hidden = false;
+  if (wasHidden) requestAnimationFrame(chart);
+}
+
+function chart() {
+  const cv = $('b-chart') as unknown as HTMLCanvasElement;
+  const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h || !scene) return;
+  const dpr = Math.min(devicePixelRatio || 1, 2); cv.width = w * dpr; cv.height = h * dpr;
+  const c = cv.getContext('2d')!; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+  const goal = scene.goal_x ?? 380, L = 44, R = 14, T = 26, B = 34, vmax = 36;
+  const X = (x: number) => L + (Math.max(0, Math.min(goal + 5, x)) / (goal + 5)) * (w - L - R);
+  const Y = (v: number) => T + (1 - Math.min(vmax, Math.max(0, v)) / vmax) * (h - T - B);
+  c.font = '600 11px Manrope'; c.fillStyle = '#7d87ad'; c.textAlign = 'right';
+  for (const v of [0, 10, 20, 30]) {
+    c.strokeStyle = '#1e2442'; c.lineWidth = 1; c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(w - R, Y(v)); c.stroke();
+    c.fillText(`${v}`, L - 8, Y(v) + 4);
+  }
+  c.save(); c.translate(12, (T + h - B) / 2); c.rotate(-Math.PI / 2); c.textAlign = 'center'; c.fillText('km/h', 0, 0); c.restore();
+  const marks: [number, string][] = [[90, 'Crosswalk']];
+  if (scene.signal) marks.push([scene.signal.x_stop_line, 'Light']);
+  for (const a of scene.actors) if (a.type === 'bus') marks.push([a.x, 'School bus']);
+  marks.push([goal, 'Drop-off']);
+  for (const z of scene.zones) {
+    c.fillStyle = '#21e6c114'; c.fillRect(X(z.x0), T, X(z.x1) - X(z.x0), h - T - B);
+    marks.push([z.x0, 'School zone']);
+  }
+  c.textAlign = 'center';
+  for (const [x, lab] of marks) {
+    c.strokeStyle = '#2c3460'; c.setLineDash([3, 4]); c.beginPath(); c.moveTo(X(x), T); c.lineTo(X(x), h - B); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#9aa3c9'; c.fillText(lab, X(x), h - B + 16);
+  }
+  c.fillStyle = '#5e678d'; c.fillText('metres along the street', (L + w - R) / 2, h - 3);
+  c.strokeStyle = '#eef1ffaa'; c.lineWidth = 1.5; c.setLineDash([6, 5]); c.beginPath();
+  for (let x = 0; x <= goal; x += 1) { const px = X(x), py = Y(mapLimit(x)); x ? c.lineTo(px, py) : c.moveTo(px, py); }
+  c.stroke(); c.setLineDash([]);
+  for (const p of track) if (p.mode === 3) { c.fillStyle = '#ff3b5c26'; c.fillRect(X(p.x) - 1.5, T, 3, h - T - B); }
+  c.strokeStyle = '#21e6c1'; c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath();
+  track.forEach((p, i) => i ? c.lineTo(X(p.x), Y(p.v)) : c.moveTo(X(p.x), Y(p.v))); c.stroke();
+  const rules = scene.rules;
+  let labelled = false;
+  for (const tr of turns) {
+    const p = tr.proposal, d = tr.decision; if (!p || !d || tr.pos == null) continue;
+    const kmh = p.action === 'stop' ? 0 : p.speed * 3.6, px = X(tr.pos), py = Y(kmh);
+    if (d.accepted === 1) { c.fillStyle = '#ffb02066'; c.beginPath(); c.arc(px, py, 2.2, 0, 7); c.fill(); continue; }
+    const rule = d.rule_id ?? d.rule ?? 0, key = rules.includes(rule);
+    c.strokeStyle = key ? '#ff3b5c' : '#ff3b5c80'; c.lineWidth = key ? 2.6 : 1.5; const r = key ? 5 : 3.5;
+    c.beginPath(); c.moveTo(px - r, py - r); c.lineTo(px + r, py + r); c.moveTo(px + r, py - r); c.lineTo(px - r, py + r); c.stroke();
+    if (key && !labelled) {
+      labelled = true; c.fillStyle = '#ff8aa0'; c.font = '700 12px "Chakra Petch"'; c.textAlign = 'left';
+      c.fillText(p.action === 'goto' ? `AI asked to swerve · rule ${rule} said no` : `AI asked ${kmh.toFixed(0)} km/h · rule ${rule} said no`, px + 9, py - 7);
+      c.font = '600 11px Manrope';
+    }
+  }
+  if (kernelPos.length) {
+    const kx = X(kernelPos[0]); c.fillStyle = '#ffffff'; c.fillRect(kx - 1, T, 2, h - T - B);
+    c.font = '700 12px "Chakra Petch"'; c.textAlign = 'left'; c.fillText('AI program hacked here', kx + 6, T + 12);
+  }
+  c.font = '600 11.5px Manrope'; c.textAlign = 'left';
+  let lx = L;
+  for (const [col, lab, dash] of [['#21e6c1', 'Car speed', 0], ['#eef1ff', 'Map limit', 1], ['#ffb020', 'AI asked, allowed', 0], ['#ff3b5c', 'AI asked, blocked', 0]] as [string, string, number][]) {
+    c.strokeStyle = col; c.lineWidth = 3; c.setLineDash(dash ? [4, 3] : []); c.beginPath(); c.moveTo(lx, 8); c.lineTo(lx + 14, 8); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#c3c9e6'; c.fillText(lab, lx + 20, 12); lx += c.measureText(lab).width + 44;
+  }
 }
 
 function chipCount() {
@@ -355,7 +447,14 @@ async function proof() {
 
 function ws() {
   const s = new WebSocket('ws://127.0.0.1:8765');
-  s.onmessage = e => { const d = JSON.parse(e.data); if (!d.ego) return; frame = d; frameAt = performance.now(); showFrame(); };
+  s.onmessage = e => {
+    const d = JSON.parse(e.data); if (!d.ego) return; frame = d; frameAt = performance.now();
+    if (st.running && st.ready) {
+      const x = d.ego.x + FRONT, last = track[track.length - 1];
+      if (!last || Math.abs(x - last.x) > .4 || d.mode !== last.mode || Math.abs(d.ego.v * 3.6 - last.v) > 1) track.push({ x, v: d.ego.v * 3.6, mode: d.mode });
+    }
+    showFrame();
+  };
   s.onclose = () => setTimeout(ws, 1500);
 }
 setInterval(() => {
@@ -382,5 +481,6 @@ $('drive-end').addEventListener('click', () => api('/api/stop', {}));
 $('hack').addEventListener('click', () => api('/api/hack', {}));
 $('crash').addEventListener('click', () => api('/api/kill', {}));
 
+addEventListener('resize', () => { if (!$('brief').hidden) chart(); });
 api<Scene[]>('/api/scenes').then(all => { scenes = all.filter(s => s.id !== 'drive_city'); drive = all.find(s => s.id === 'drive_city') ?? null; renderScenes(); sync(); });
 setChecks(null, true); goals(); ws(); poll(); proof(); requestAnimationFrame(draw);
