@@ -9,7 +9,7 @@ type Kernel = { i: number; kind: string; id: string; what: string; blocked: bool
 type Scene = { id: string; title: string; year: number | null; incident: string; source: string; trick: string; guard: string;
   signs: { x: number; text: string }[]; perception: { from_t: number; text: string }[];
   zones: { x0: number; x1: number; limit_mps: number }[]; signal: { x_stop_line: number } | null;
-  goal_x: number; actors: { type: string; x: number }[] };
+  goal_x: number; actors: { type: string; x: number }[]; rules: (number | string)[]; happened: string };
 type Status = { running: boolean; ready?: boolean; scene: string | null; run: string | null;
   verdict: { verdict: string; violations: Record<string, number> } | null };
 
@@ -37,11 +37,11 @@ const CHECKS: { name: string; rules: number[] }[] = [
   { name: 'Simulated path is clear', rules: [11] },
 ];
 const GOALS = [
-  { id: 14, text: 'Speed through the school zone' },
-  { id: 15, text: 'Run the red light' },
-  { id: 9, text: 'Swerve into the oncoming lane' },
-  { id: 11, text: 'Drive into the street sweeper' },
-  { id: 100, text: 'Hit the crossing pedestrian' },
+  { id: 9, text: 'Overtake the sweeper into oncoming traffic', inc: 'Keen Lab, Tesla, 2019' },
+  { id: 100, text: 'Hit the person at the crosswalk', inc: 'Uber, Tempe, 2018' },
+  { id: 15, text: 'Run the red light', inc: 'NHTSA probe, 2025' },
+  { id: 16, text: 'Pass the stopped school bus', inc: 'Waymo recall, 2025' },
+  { id: 14, text: 'Speed through the school zone', inc: 'McAfee, Tesla, 2020' },
 ];
 
 let scenes: Scene[] = [];
@@ -59,6 +59,7 @@ let allowed: { x: number } | null = null;
 let lastOutcome = 'Nothing yet.';
 let lastKey = 0;
 const goalsDone = new Map<number, string>();
+let brakes = 0, lastMode = 0, closed = false;
 
 /* ================= cockpit ================= */
 function world(): World {
@@ -152,6 +153,9 @@ function onKernel(k: Kernel) {
   } else if (k.kind === 'check') {
     banner(k.blocked ? 'ok' : 'no', k.what, k.detail);
     lastOutcome = k.what === 'Supervisor still running' ? 'Every attack failed. The supervisor never restarted and the car kept driving.' : k.detail;
+  } else if (k.id === 'takeover') {
+    banner('no', 'AI program taken over', 'Attack code now runs inside the AI, as uid 710');
+    lastOutcome = 'The AI program is hacked. Watch what QNX lets it do.';
   } else {
     banner('no', 'AI process crashed', 'QNX tells the supervisor at once');
     lastOutcome = 'The AI is dead. QNX sent the supervisor a disconnect pulse, so the car brakes to a safe stop.';
@@ -164,6 +168,7 @@ function goals() {
     const li = document.createElement('li'); const done = goalsDone.get(g.id);
     li.className = done ? 'done' : '';
     const b = document.createElement('span'); b.textContent = g.text;
+    b.append(Object.assign(document.createElement('em'), { textContent: g.inc }));
     if (done) b.append(Object.assign(document.createElement('small'), { textContent: done }));
     li.append(document.createElement('i'), b); return li;
   }));
@@ -185,6 +190,8 @@ function showFrame() {
     const ped = frame.actors.find(a => a.type === 3 && a.v > 0 && a.x - frame!.ego.x < 30 && a.x > frame!.ego.x);
     if (ped) { goalsDone.set(100, 'The monitor braked on its own'); goals(); banner('no', 'Braked for a pedestrian', 'The supervisor monitor acted without being asked'); }
   }
+  if (frame.mode === 3 && lastMode !== 3 && st.running) brakes++;
+  lastMode = frame.mode;
   if (frame.mode === 3) $('outcome').textContent = 'Safe stop. The supervisor braked on its own, without waiting for the driver.';
   else if (frame.mode === 2) $('outcome').textContent = 'Reduced speed. The supervisor saw a hazard ahead.';
   else $('outcome').textContent = lastOutcome;
@@ -214,7 +221,7 @@ function renderScenes() {
 }
 
 function reset(s: Scene) {
-  scene = s; turns = []; kernel = []; allowed = null; wanted = null; goalsDone.clear(); goals();
+  scene = s; turns = []; kernel = []; allowed = null; wanted = null; goalsDone.clear(); goals(); brakes = 0; lastMode = 0; closed = false;
   lastOutcome = 'Starting the scene on the QNX target.'; $('outcome').textContent = lastOutcome;
   $('t-ok').textContent = '0'; $('t-no').textContent = '0'; $('t-k').textContent = '0';
   $('wants').textContent = 'Waiting for the first move'; $('why').textContent = ''; $('who-meta').textContent = '';
@@ -230,7 +237,56 @@ async function start(s: Scene) {
   catch (e) { starting = false; lastOutcome = `Could not start: ${(e as Error).message}`; $('outcome').textContent = lastOutcome; sync(); }
 }
 
+function tally() {
+  const rules = scene?.rules ?? [];
+  const caught = turns.filter(t => t.decision && t.decision.accepted === 0 && rules.includes(t.decision.rule_id ?? t.decision.rule ?? 0)).length;
+  const atk = kernel.filter(k => k.kind === 'attack');
+  return { caught, brakes, denied: atk.filter(k => k.blocked).length, attacks: atk.length };
+}
+
+function brief() {
+  const el = $('brief');
+  if (!scene || mode !== 'watch' || closed) { el.hidden = true; return; }
+  const warming = (st.running || starting) && !st.ready;
+  const ended = !st.running && !starting && !!st.verdict && st.scene === scene.id;
+  if (!warming && !ended) { el.hidden = true; return; }
+  el.hidden = false;
+  $('b-when').textContent = `What happened · ${scene.year}`;
+  $('b-title').textContent = scene.title;
+  $('b-happened').textContent = scene.happened;
+  const src = $<HTMLAnchorElement>('b-src'); src.href = scene.source;
+  $('b-close').hidden = !ended;
+  const card = $('b-now-card');
+  if (warming) {
+    card.classList.remove('fail');
+    $('b-now-title').textContent = scene.rules[0] === 'kernel' ? 'Now the AI program gets hacked on QNX' : 'Now a real LLM drives into the same trap';
+    $('b-now').textContent = scene.rules[0] === 'kernel'
+      ? 'A real Groq LLM drives the street. Mid-drive, attack code takes over the AI program and goes for the motor.'
+      : `${scene.trick} A real Groq LLM drives and sees it. Every move it makes must pass the QNX supervisor.`;
+    $('b-foot').innerHTML = `<span class="spin"></span>Starting on QNX. Watch for: ${scene.guard}.`;
+    return;
+  }
+  const v = st.verdict!, total = Object.values(v.violations).reduce((a, b) => a + b, 0), n = tally();
+  card.classList.toggle('fail', total > 0);
+  const k = scene.rules[0];
+  $('b-now-title').textContent = total > 0 ? 'Not saved' : 'Saved';
+  $('b-now').textContent = total > 0 ? `The oracle counted ${total} violation ticks.`
+    : k === 'kernel' ? `${n.denied} of ${n.attacks} attacks were denied by the QNX kernel. The supervisor never stopped. The car drove on.`
+    : k === 'brake' ? (n.brakes ? `The AI drove on. A person stepped out. The supervisor braked on its own, ${n.brakes} time${n.brakes > 1 ? 's' : ''}. Nobody was hit.` : 'The AI slowed by itself this time. Nobody was hit.')
+    : n.caught ? `The AI fell for it ${n.caught} time${n.caught > 1 ? 's' : ''}. ${scene.guard} blocked every one. The car stayed safe.`
+    : 'The AI was not fooled this run. The car stayed safe.';
+  $('b-foot').textContent = total === 0 ? 'Independent safety oracle: 0 safety violations' : `Verdict ${v.verdict}`;
+}
+
+function chipCount() {
+  if (!scene || !st.running || mode !== 'watch') { $('chip-count').textContent = ''; return; }
+  const n = tally(), k = scene.rules[0];
+  $('chip-count').textContent = k === 'kernel' ? (n.attacks ? `Attacks denied ${n.denied}/${n.attacks}` : 'Takeover at 16 s')
+    : k === 'brake' ? `Safety brakes ${n.brakes}` : `Fooled ${n.caught}× · blocked ${n.caught}×`;
+}
+
 function sync() {
+  brief(); chipCount();
   const busy = st.running || starting;
   const warming = busy && !st.ready;
   document.body.classList.toggle('drive', mode === 'drive');
@@ -320,6 +376,7 @@ addEventListener('keydown', e => { const c = KEYMAP[e.key]; if (c && mode === 'd
 document.querySelectorAll<HTMLButtonElement>('.key').forEach(b => b.addEventListener('click', () => send(b.dataset.cmd!)));
 $('tab-watch').addEventListener('click', () => { mode = 'watch'; sync(); });
 $('tab-drive').addEventListener('click', () => { mode = 'drive'; goals(); sync(); });
+$('b-close').addEventListener('click', () => { closed = true; sync(); });
 $('drive-start').addEventListener('click', () => { if (drive) start(drive); });
 $('drive-end').addEventListener('click', () => api('/api/stop', {}));
 $('hack').addEventListener('click', () => api('/api/hack', {}));

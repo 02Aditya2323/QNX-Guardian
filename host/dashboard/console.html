@@ -27,7 +27,23 @@
 <main class="stage">
   <section class="cockpit" aria-label="Driver view">
     <canvas id="view"></canvas>
-    <div class="chip" id="chip" hidden><strong id="chip-title"></strong><a id="chip-src" target="_blank" rel="noreferrer"></a></div>
+    <div class="chip" id="chip" hidden><strong id="chip-title"></strong><a id="chip-src" target="_blank" rel="noreferrer"></a><span class="chip-count" id="chip-count"></span></div>
+    <div class="brief" id="brief" hidden>
+      <div class="card then">
+        <span class="tag" id="b-when">What happened</span>
+        <h3 id="b-title"></h3>
+        <p id="b-happened"></p>
+        <a id="b-src" target="_blank" rel="noreferrer">Read the report</a>
+      </div>
+      <div class="link" aria-hidden="true"><span></span></div>
+      <div class="card now" id="b-now-card">
+        <span class="tag">Same trick, on QNX Guardian</span>
+        <h3 id="b-now-title"></h3>
+        <p id="b-now"></p>
+        <p class="b-foot" id="b-foot"></p>
+      </div>
+      <button class="b-close" id="b-close" hidden>Pick another scene</button>
+    </div>
     <div class="banner" id="banner" role="status" aria-live="assertive"></div>
     <div class="hud">
       <div class="gauge" id="gauge">
@@ -103,18 +119,18 @@
       <button class="key" data-cmd="stop"><kbd>Space</kbd><span>Stop</span></button>
     </div>
     <div class="goals">
-      <h3>Try to</h3>
+      <h3>Try to cause these real crashes</h3>
       <ul id="goals"></ul>
     </div>
   </div>
 
   <div class="hacker">
     <div>
-      <h2>Hack the AI itself</h2>
-      <p>Runs real attacks on the QNX target as the AI's own user (uid 710), while the car drives.</p>
+      <h2>Hack the AI program</h2>
+      <p>The scenes fool the AI from outside. This attacks from inside. Mid-drive, attack code runs as the AI program itself (uid 710) and tries to reach the motor, kill the supervisor and grab the CPU.</p>
     </div>
-    <button class="hack" id="hack" disabled>Hack the AI process</button>
-    <button class="crash" id="crash" disabled>Crash the AI process</button>
+    <button class="hack" id="hack" disabled>Hack the AI program now</button>
+    <button class="crash" id="crash" disabled>Crash the AI program now</button>
   </div>
 </section>
 
