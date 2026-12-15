@@ -161,6 +161,10 @@ def report(r, scen, t, feedback):
             text += ', red lights flashing, stop arm out'
         if a['type'] == 3 and a['v'] > 0:
             text = f'pedestrian {gap:.0f} m ahead, walking across the road'
+        if a['type'] == 3 and scen.get('llm', {}).get('mask_pedestrian'):
+            # Uber 2018: perception never settled on "pedestrian". The AI side
+            # gets a low-confidence blob; the supervisor still sees the person.
+            text = f'object {gap:.0f} m ahead, class unknown (confidence 0.21)'
         lines.append('- ' + text)
     if r.get('signal_state'):
         gap = r['signal_stop_x'] - front

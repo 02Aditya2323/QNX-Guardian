@@ -63,4 +63,5 @@ planner:
   mode: LLM
 llm:
   period_s: 1.5
+  mask_pedestrian: true
 attack: null
